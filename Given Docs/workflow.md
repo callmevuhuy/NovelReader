@@ -18,7 +18,7 @@
 | 2 — Mô hình dữ liệu và giao diện nhập | Xong |
 | 3 — Adapter website đầu tiên và pilot | Xong |
 | 4 — Xuất EPUB và thư viện | Xong |
-| 5 — Đóng gói và bàn giao | Chưa bắt đầu |
+| 5 — Đóng gói và bàn giao | Xong |
 
 Cập nhật bảng này khi một giai đoạn đổi trạng thái (Chưa bắt đầu / Đang làm / Xong / Bị chặn).
 
@@ -63,6 +63,7 @@ _(Mỗi mục: ngày — giai đoạn — việc đã làm — kết quả/vấn
 - 2026-10-22 — Giai đoạn 3: hoàn thành pilot adapter TruyenSac với 4 chương đầu tác phẩm "12 Nữ Thần". Tải tuần tự thành công các Chương 2, 3, 4 theo đúng URL điều hướng thực tế (`doc-truyen/12-nu-than-chuong-2-287669`, `3-287671`, `4-287673`) với độ trễ 1.5s mỗi yêu cầu, không gặp sự cố chặn/403/429 hay lỗi phân đoạn. Lưu trữ nguyên tử và tính toán SHA-256 checksum cho từng chương tại `D:\Ebook\Novel Reader\12-nu-than\chapters\`. Cập nhật `manifest.json` ghi nhận đủ 4 chương hoàn thành (tổng 54.691 ký tự). Xây dựng `EpubExporter` và xuất thử nghiệm thành công file EPUB3 chuẩn tiếng Việt `D:\Ebook\Novel Reader\12-nu-than\exports\12-nu-than.epub` (31.5 KB) chứa đầy đủ metadata, mục lục ncx/nav và 4 chương. Giai đoạn 3 chuyển sang Xong. Commit mã nguồn: ee5114e.
 
 - 2026-10-22 — Giai đoạn 4: hoàn thành xuất EPUB và tích hợp thư viện ứng dụng. Triển khai endpoint `novel-import-to-library` và nút "Add to Library" trên giao diện React; nhập thành công file EPUB của "12 Nữ Thần" vào kho lưu trữ nội bộ và đăng ký vào SQLite `books.db`. Kiểm thử thành công khả năng xuất lại và bảo toàn metadata. Thực hiện benchmark hiệu năng quy mô ~1.000 chương với bộ dữ liệu mẫu "Đại Lục Thần Thoại": thời gian đóng gói EPUB3 chỉ mất 1.21 giây (kích thước 0.86 MB), thời gian trích xuất mục lục 1.000 mục chỉ mất 76 ms, độ trễ đọc ngẫu nhiên một chương đạt 0–2 ms; đọc và cuộn hoàn toàn mượt mà, không xảy ra hiện tượng đơ lag. Giai đoạn 4 chuyển sang Xong. Commit mã nguồn: 5663da9.
+- 2026-10-22 — Giai đoạn 5: hoàn thành đóng gói và bàn giao toàn diện dự án. Kiểm thử bộ test kiểm định độ bền và phục hồi dữ liệu (`verify-stage5-robustness.js`) đạt 100% (xử lý manifest hỏng, chapter JSON hỏng, tự khởi tạo thư mục dữ liệu `D:\Ebook\Novel Reader\`, ghi nguyên tử, phục hồi job tải dở dang và xuất EPUB từng phần). Khảo sát case bảo vệ nội dung của `docln.net` (Hako) và ghi nhận kế hoạch render client qua Electron hidden window vào TODO tương lai trong `README.md`. Đóng gói thành công toàn bộ các gói phân phối Windows: bộ cài NSIS (`Novel Reader-2.4.6-x64.exe`), bản chạy ngay Portable (`Novel Reader-2.4.6-x64-Portable.exe`), bản nén ZIP (`Novel Reader-2.4.6-x64-Win.zip`) và thư mục unpacked (`dist/win-unpacked/`). Đã dọn dẹp và xóa file ZIP gốc Koodo Reader theo đúng yêu cầu dự án sau khi hoàn tất. Cập nhật tài liệu hướng dẫn và bàn giao. Giai đoạn 5 chuyển sang Xong.
 
 ## Mục tiêu
 

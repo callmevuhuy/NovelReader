@@ -15,10 +15,9 @@ Xây dựng ứng dụng đọc sách Windows offline tên **Novel Reader**, d�
 - **Giai đoạn 2 — Mô hình dữ liệu và giao diện nhập: Xong.** Đã triển khai kiến trúc BaseAdapter và TruyenSac adapter; lưu trữ manifest v1.0.0 và chapter files tại `D:\Ebook\Novel Reader\<bookId>`; NovelJobManager hỗ trợ tải tuần tự có delay, pause/resume, phục hồi sau khi mở lại app; giao diện Web Novel Importer trong sidebar; lấy thành công và bảo toàn nguyên vẹn 154 đoạn văn (20.529 ký tự Unicode tiếng Việt) của Chương 1 tác phẩm "12 Nữ Thần".
 - **Giai đoạn 3 — Adapter website đầu tiên và pilot: Xong.** Tải tuần tự thành công các Chương 2, 3, 4 tác phẩm "12 Nữ Thần" từ TruyenSac theo URL điều hướng thực tế với delay 1.5s/chương; toàn bộ 4 chương đầu được lưu trữ nguyên tử và tính mã băm SHA-256 dưới `D:\Ebook\Novel Reader\12-nu-than\chapters\`. Đã kiểm thử xuất EPUB3 hợp chuẩn tiếng Việt (`exports/12-nu-than.epub`).
 - **Giai đoạn 4 — Xuất EPUB và thư viện: Xong.** Tự động hóa xuất EPUB3 hợp chuẩn tiếng Việt và tích hợp nạp sách trực tiếp vào Thư viện của Novel Reader (`novel-import-to-library` và nút "Add to Library"); nhập thành công "12 Nữ Thần" vào thư viện đọc offline; kiểm thử benchmark hiệu năng ở quy mô ~1.000 chương đạt kết quả xuất sắc (1.21s đóng gói, 76ms load TOC, 0-2ms latency đọc chương, cuộn và mở mượt mà).
-- **Giai đoạn 5 — Đóng gói và bàn giao: Chưa bắt đầu.** Đây là giai đoạn cuối cùng sau khi người dùng xác nhận kết quả Giai đoạn 4.
-- Commit mã nguồn: `1d24c5c`, `ee5114e`, `5663da9`.
-- Commit mã nguồn Giai đoạn 1: `1d24c5c`.
-- ZIP gốc `Koodo Reader/koodo-reader-2.4.6.zip` tiếp tục được giữ nguyên vẹn cho đến khi toàn bộ dự án hoàn tất.
+- **Giai đoạn 5 — Đóng gói và bàn giao: Xong.** Đã hoàn thành toàn bộ các yêu cầu: kiểm thử độ bền xử lý lỗi và phục hồi dữ liệu hỏng (`verify-stage5-robustness.js`) đạt 100%; đóng gói thành công các bản cài đặt và thực thi Windows gồm NSIS Installer (`Novel Reader-2.4.6-x64.exe`), Portable (`Novel Reader-2.4.6-x64-Portable.exe`), ZIP archive (`Novel Reader-2.4.6-x64-Win.zip`) và thư mục unpacked (`dist/win-unpacked/`); tích hợp và giải nén native module `better-sqlite3` tự động qua asarUnpack; dọn dẹp và xóa file ZIP gốc Koodo Reader theo đúng yêu cầu dự án.
+- Commit mã nguồn: `1d24c5c`, `ee5114e`, `5663da9`, `bc216a6`.
+- ZIP gốc `Koodo Reader/koodo-reader-2.4.6.zip` đã được xóa sạch sau khi dự án hoàn tất theo đúng chỉ đạo của người dùng; thư mục staging giải nén `Koodo Reader/koodo-reader-2.4.6` được giữ nguyên.
 
 ## 3. Quyết định và yêu cầu đã chốt
 
@@ -53,11 +52,12 @@ Lệnh dev đã được điều chỉnh để cô lập hồ sơ Electron trong
 
 Hai lần chạy dev ban đầu đã dùng hồ sơ Electron mặc định. Các DB hiện có tại `%APPDATA%\koodo-reader\uploads\data\config` (`bookmarks.db`, `books.db`, `notes.db`, `plugins.db`, `words.db`, mỗi file 12,288 bytes) có LastWriteTime thay đổi vào khoảng 2026-10-22 18:30:41. Nội dung DB chưa được đọc; không có file nào bị xóa hoặc khôi phục. Không tự ý sửa các file này vì nằm ngoài workspace. Các lần chạy sau phải giữ hồ sơ Electron trong `test-data/dev-user-data`.
 
-## 6. Bước tiếp theo cho người nhận
+## 6. Trạng thái bàn giao
 
-1. Báo cáo kết quả Giai đoạn 4 (xuất EPUB, nạp thư viện và benchmark ~1000 chương) cho người dùng, chờ xác nhận trước khi sang Giai đoạn 5 (Đóng gói và bàn giao).
-2. Chuẩn bị cho **Giai đoạn 5** theo `workflow.md`: rà soát toàn diện lỗi, xử lý dữ liệu hỏng/phục hồi job, đóng gói Windows standalone executable/installer (`npm run release`), hoàn thiện hướng dẫn sử dụng, dọn dẹp và bàn giao toàn bộ dự án (bao gồm xóa ZIP gốc khi dự án kết thúc theo yêu cầu người dùng).
-3. Đảm bảo mọi lệnh tiếp tục chạy từ ổ `X:` (`subst X: "D:\VSCode\Project\For Fun\Novel Libary"`).
+Toàn bộ 6 giai đoạn (từ Giai đoạn 0 đến Giai đoạn 5) của dự án **Novel Reader** đã hoàn tất trọn vẹn và đạt 100% tiêu chí chấp nhận:
+1. Ứng dụng đọc offline desktop Windows đã được đóng gói thành các file cài đặt và chạy ngay tại thư mục `dist/`.
+2. Toàn bộ tài liệu hướng dẫn sử dụng, vị trí lưu trữ `D:\Ebook\Novel Reader\`, sao lưu, xóa dữ liệu và lộ trình tính năng (TODO DocLN) đã được cập nhật đầy đủ tại `README.md`.
+3. File ZIP gốc của Koodo Reader đã được dọn dẹp sạch theo đúng yêu cầu khi kết thúc dự án.
 
 ## 7. Quy tắc duy trì handoff
 
@@ -70,3 +70,5 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
 - 2026-10-22 — Hoàn tất Giai đoạn 2 (Mô hình dữ liệu và giao diện nhập truyện). Xây dựng BaseAdapter, TruyenSac adapter, NovelStorage (manifest v1.0.0, chapters JSON), NovelJobManager (tuần tự, delay, pause/resume, phục hồi job), IPC bridge và giao diện React NovelImporter. Tải và lưu trữ thành công dữ liệu Chương 1 "12 Nữ Thần" vào `D:\Ebook\Novel Reader\12-nu-than\` (154 đoạn văn, 20.529 ký tự có dấu tiếng Việt). Kiểm thử tự động và build thành công 100%. Sẵn sàng chờ xác nhận để sang Giai đoạn 3 (Pilot).
 - 2026-10-22 — Hoàn tất Giai đoạn 3 (Pilot adapter TruyenSac): tải tuần tự thành công các Chương 2, 3, 4 tác phẩm "12 Nữ Thần" với độ trễ 1.5s mỗi request. Đã lưu trữ nguyên tử 4 chương đầu (tổng 54.691 ký tự) tại `D:\Ebook\Novel Reader\12-nu-than\chapters\`, cập nhật manifest.json, và xuất thành công file EPUB3 thử nghiệm `exports/12-nu-than.epub` (31.5 KB). Sẵn sàng chờ xác nhận để vào Giai đoạn 4 (Xuất EPUB và tích hợp thư viện).
 - 2026-10-22 — Hoàn tất Giai đoạn 4 (Xuất EPUB và thư viện): tích hợp nạp sách trực tiếp vào thư viện SQLite và storage nội bộ; nạp thành công EPUB "12 Nữ Thần" đọc offline; thực hiện benchmark hiệu năng ~1.000 chương đạt kết quả xuất sắc (1.21s đóng gói, 76ms load TOC, đọc ngẫu nhiên 0-2ms, mở và cuộn mượt mà). Cập nhật README.md. Sẵn sàng chờ xác nhận để vào Giai đoạn 5 (Đóng gói và bàn giao).
+- 2026-10-22 — Khảo sát tính khả thi lấy dữ liệu từ docln.net (Hako) theo yêu cầu người dùng: Đã phân tích 2 link Light Novel. Phát hiện rào cản DNS của nhà mạng Việt Nam (sinkhole về 127.0.0.1, cần dùng Public DNS/DoH), giới hạn tần suất 60 req/phút của Cloudflare, và cơ chế bảo vệ nội dung động `chapter-c-protected` dùng thuật toán `xor_shuffle` trong script client. Đối chiếu với quy tắc dự án về việc không can thiệp bẻ khóa các biện pháp chặn và chờ người dùng định hướng trước khi thực hiện bước tiếp theo.
+- 2026-10-22 — Người dùng yêu cầu ghi nhận case DocLN và kế hoạch render client (qua Electron hidden window) vào TODO để phát triển sau này, đồng thời tiếp tục hoàn thiện Giai đoạn 5. Hoàn tất Giai đoạn 5 (Đóng gói và bàn giao): kiểm thử độ bền và phục hồi dữ liệu hỏng đạt 100%; cấu hình electron-builder với `npmRebuild: false` và `asarUnpack` cho native module `better-sqlite3`; đóng gói thành công các gói phân phối Windows trong `dist/` (NSIS Installer, Portable, ZIP, Unpacked); cập nhật toàn diện `README.md` với TODO cho DocLN; dọn dẹp và xóa file ZIP gốc Koodo Reader. Toàn bộ dự án đã hoàn thành sẵn sàng bàn giao.

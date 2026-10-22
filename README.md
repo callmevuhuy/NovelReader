@@ -1,21 +1,78 @@
 # Novel Reader
 
-Novel Reader is an offline desktop ebook reader and web novel importer for Windows, based on [Koodo Reader](https://github.com/koodo-reader/koodo-reader) (v2.4.6) under the GNU AGPL-3.0 license.
-
-## Core Features
-
-- **Offline Reading Platform:** Full support for standard ebook formats:
-  - **EPUB** (`.epub`)
-  - **PDF** (`.pdf`) (tested with Vietnamese books ~2–6 MB)
-  - **Plain Text** (`.txt`)
-  - Additional formats supported by the underlying engine: `.mobi`, `.azw3`, etc.
-- **Reading Experience:** Table of contents, continuous reading, reading position persistence, in-book search, bookmarks, highlights, notes, and custom appearance settings (themes, fonts, font size, line spacing).
-- **Streamlined UI:** English-only interface, removed online sync/login/cloud/premium dependencies, full Unicode support for Vietnamese book content.
-- **Web Novel Importer (Upcoming Stages):** Download web novel chapters sequentially with preview, resume, rate limiting, and export directly to offline EPUB.
+**Novel Reader** is an offline desktop ebook reader and web novel importer for Windows, based on [Koodo Reader](https://github.com/koodo-reader/koodo-reader) (v2.4.6) under the GNU AGPL-3.0 license.
 
 ---
 
-## Workspace Setup
+## 1. Core Features
+
+- **Offline Reading Platform:** Full support for major ebook formats:
+  - **EPUB** (`.epub`)
+  - **PDF** (`.pdf`) (tested with Vietnamese books ~2–6 MB)
+  - **Plain Text** (`.txt`)
+  - Additional formats supported: `.mobi`, `.azw3`, `.fb2`, `.cbz`, `.cbr`, etc.
+- **Reading Experience:** Table of contents navigation, continuous reading / single-page / two-page view, reading position persistence, in-book search, bookmarks, highlights, notes, and appearance customization (dark/light themes, typography, font size, line spacing).
+- **Streamlined UI:** Clean English-only interface, stripped of telemetry/cloud/login/AI clutter, preserving 100% full Vietnamese Unicode integrity in book contents and metadata.
+- **Web Novel Importer:**
+  - Inspect novel URLs, view metadata, and preview chapter listings.
+  - Download chapters sequentially with customizable polite delays ($\ge 1.0$s) to avoid server rate-limiting.
+  - Fault-tolerant background job manager: pause/resume jobs, auto-recovery on restart, atomic file writes with SHA-256 verification.
+  - Direct EPUB3 export with clean semantic formatting and single-click integration into the local Novel Reader library.
+
+---
+
+## 2. Windows Release Packages
+
+The packaged Windows application binaries are located in `dist/`:
+
+| Package Type | File Path | Description |
+| :--- | :--- | :--- |
+| **NSIS Installer** | `dist/Novel Reader-2.4.6-x64.exe` | Standard Windows installer with start menu shortcut and clean uninstaller. |
+| **Portable App** | `dist/Novel Reader-2.4.6-x64-Portable.exe` | Standalone portable executable requiring no installation. |
+| **ZIP Archive** | `dist/Novel Reader-2.4.6-x64-Win.zip` | Compressed distribution package for manual extraction. |
+| **Unpacked Directory** | `dist/win-unpacked/Novel Reader.exe` | Ready-to-run unpacked application folder. |
+
+### Installation & Execution
+- **Installer:** Run `dist/Novel Reader-2.4.6-x64.exe` to install to `%LOCALAPPDATA%\Programs\novel-reader`.
+- **Portable:** Double-click `dist/Novel Reader-2.4.6-x64-Portable.exe` to run anywhere.
+- **Unpacked:** Launch `dist\win-unpacked\Novel Reader.exe`.
+
+---
+
+## 3. Data Storage, Backup, and Data Cleanup
+
+### Default Storage Directory
+All downloaded web novels, chapter files, manifests, and exported EPUBs are stored at:
+```text
+D:\Ebook\Novel Reader\
+  <book-id>/
+    manifest.json           # Versioned job metadata, URL, and chapter checksums
+    chapters/
+      0001.json             # Atomic chapter JSON: title, paragraphs, char count, sha256
+      0002.json
+    exports/
+      <book-id>.epub        # Standard EPUB3 packaged book
+```
+*Note: If `D:\Ebook\Novel Reader\` does not exist, Novel Reader automatically creates it upon first import. The path is fully isolated and does not modify any existing files in `D:\Ebook`.*
+
+### Application Library Storage
+The reader's library database and imported book files are stored in the Electron user data directory:
+- Production: `%APPDATA%\novel-reader\uploads\data\`
+  - `config/books.db` (SQLite library registry)
+  - `book/<md5>.epub` (Imported offline book copies)
+- Development: `test-data/dev-user-data/uploads/data/`
+
+### Backup & Restore
+- **Backup Downloads:** Simply copy or archive the folder `D:\Ebook\Novel Reader\`.
+- **Backup Library:** Back up `%APPDATA%\novel-reader\uploads\data\` (or export individual EPUBs from the app).
+- **Data Deletion / Reset:**
+  - To delete a specific novel's downloaded data: remove the corresponding folder `D:\Ebook\Novel Reader\<book-id>\`.
+  - To wipe all novel storage: delete `D:\Ebook\Novel Reader\`.
+  - To reset the reader library: clear `%APPDATA%\novel-reader\uploads\data\config\books.db`.
+
+---
+
+## 4. Development & Build Commands
 
 Because the project path on Windows may contain spaces, **drive `X:` must be used for all command executions**:
 
@@ -27,68 +84,86 @@ subst X: "D:\VSCode\Project\For Fun\Novel Libary"
 Set-Location X:\
 ```
 
----
-
-## Commands
-
-All commands should be executed from `X:\`:
-
-### 1. Development Mode
+### Development Mode
 Runs the React frontend development server and launches Electron with an isolated development profile (`test-data/dev-user-data`):
-
 ```powershell
 npm run dev
 ```
 
-### 2. Build Production Web Assets
+### Production Build
 Compiles optimized production React bundles into `build/`:
-
 ```powershell
 npm run build
 ```
 
-### 3. Verify Offline Reader & Importer Tests
-Runs automated acceptance test suites:
-
-- **Stage 1 Verification:** SQLite database storage, Vietnamese Unicode search, reading location persistence, and sample PDF/EPUB/TXT imports:
+### Packaging Windows Application
+Packages the Windows release distributions into `dist/`:
 ```powershell
-npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage1-acceptance.js
-```
+# Build NSIS, Portable, and ZIP:
+Set-Location X:\
+npx electron-builder --win --x64
 
-- **Stage 2 Verification:** Web novel adapter, URL inspection, chapter fetching, manifest versioning, job recovery, and Vietnamese Unicode integrity:
-```powershell
-node test-data/test-stage2-acceptance.js
-```
-
-- **Stage 3 Pilot:** Sequential polite downloading of chapters 1-4 with checksum validation:
-```powershell
-node test-data/run-stage3-pilot.js
-```
-
-- **Stage 4 Verification:** EPUB export, application library database import, re-export, and ~1,000-chapter performance benchmark:
-```powershell
-npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage4-acceptance.js
-```
-
-### 4. Package Windows Application
-Builds the standalone Windows desktop installer/executable using `electron-builder`:
-
-```powershell
-npm run release
+# Or build unpacked directory only:
+Set-Location X:\
+npx electron-builder --win --x64 --dir
 ```
 
 ---
 
-## Directory Structure
+## 5. Verification & Test Suites
 
-- `src/` — React frontend source code (components, containers, reader engine).
-- `main.js` — Electron main process.
-- `test-data/` — Isolated development user data profile, test scripts, and test book copies.
-- `Given Docs/` — Project specifications, workflow tracker (`workflow.md`), handoff state (`handoff.md`), permissions (`PERMISSION.md`), and upstream records (`UPSTREAM.md`).
-- `D:\Ebook\Novel Reader\` — Default external destination directory for app-generated novel downloads and exported EPUBs.
+All automated test suites can be run from `X:\`:
+
+- **Stage 1 Verification (Offline Reader Platform):**
+  Tests SQLite database storage, Vietnamese Unicode search, reading location persistence, and sample PDF/EPUB/TXT imports:
+  ```powershell
+  npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage1-acceptance.js
+  ```
+
+- **Stage 2 Verification (Data Model & Importer UI):**
+  Tests web novel adapter, URL inspection, chapter fetching, manifest versioning, job recovery, and Vietnamese Unicode integrity:
+  ```powershell
+  node test-data/test-stage2-acceptance.js
+  ```
+
+- **Stage 3 Pilot (Polite Sequential Downloading):**
+  Tests sequential polite downloading of chapters 1-4 with delay and SHA-256 checksums:
+  ```powershell
+  node test-data/run-stage3-pilot.js
+  ```
+
+- **Stage 4 Verification (EPUB Export & 1,000-Chapter Benchmark):**
+  Tests EPUB export, application library database import, re-export, and ~1,000-chapter performance benchmark:
+  ```powershell
+  npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage4-acceptance.js
+  ```
+
+- **Stage 5 Robustness Verification (Fault Tolerance & Error Recovery):**
+  Tests handling of corrupted manifests, corrupted chapter files, missing directories, atomic write safety, job resume, and partial export resilience:
+  ```powershell
+  node "C:\Users\Vux\.gemini\antigravity-cli\brain\d778c775-ea47-4c47-850f-9bf687f1630d\scratch\verify-stage5-robustness.js"
+  ```
 
 ---
 
-## License
+## 6. Future Roadmap & TODOs
 
-Novel Reader is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0), inheriting from Koodo Reader created by Troye.
+### TODO: Client-Side Rendered Light Novel Adapter (`docln.net` / Hako)
+- **Problem Analysis:**
+  1. **DNS Sinkholing:** Vietnamese ISPs redirect `docln.net` queries to loopback (`127.0.0.1`), causing `ERR_CONNECTION_REFUSED` unless public DNS (8.8.8.8 / 1.1.1.1) or DoH is used.
+  2. **Content Protection:** Chapter text is encrypted in the HTML (`id="chapter-c-protected" data-s="xor_shuffle" data-k="..."`) and dynamically decoded by client-side JavaScript.
+  3. **Strict Rate Limiting:** Server enforces `x-ratelimit-limit: 60` req/min.
+- **Potential Implementation Plan:**
+  - Create an Electron hidden/off-screen `BrowserView` or `BrowserWindow` within the Novel Reader desktop runtime.
+  - Route DNS resolution through Node's public resolver or Electron's built-in DoH settings (`app.configureHostResolver`).
+  - Allow the page's original client script to decode and render the chapter text into the DOM.
+  - Extract the decoded text nodes from the rendered DOM after page load.
+  - Enforce polite throttled intervals ($\ge 2.0$s) between chapter navigations.
+
+---
+
+## 7. License & Credits
+
+- **License:** GNU Affero General Public License v3.0 ([AGPL-3.0](LICENSE)).
+- **Upstream Project:** [Koodo Reader](https://github.com/koodo-reader/koodo-reader) by Troye.
+- **Vietnamese Content & Testing:** Harry Potter sample translations and public web novel pilot data used solely for format verification and offline reader testing.

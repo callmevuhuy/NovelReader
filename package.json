@@ -114,7 +114,7 @@
     "ele": "electron .",
     "dev": "concurrently \"cross-env BROWSER=none npm start\" \"wait-on http://127.0.0.1:3000/ && nodemon --watch main.js --watch src/utils/plugins/main --ext js --exec electron . --user-data-dir=./test-data/dev-user-data\"",
     "release": "electron-builder",
-    "prerelease": "yarn build",
+    "prerelease": "npm run build",
     "postinstall": "node scripts/patch-nan.js && electron-builder install-app-deps",
     "rebuild": "electron-rebuild -f -w better-sqlite3"
   },
@@ -133,6 +133,11 @@
       "src/utils/main/**/*.js",
       "preload.js",
       "chat-preload.js"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/better-sqlite3/**/*",
+      "**/*.node"
     ],
     "extraResources": [
       {
@@ -158,6 +163,7 @@
       "repo": "koodo-reader",
       "owner": "koodo-reader"
     },
+    "npmRebuild": false,
     "buildDependenciesFromSource": false,
     "nodeGypRebuild": false,
     "fileAssociations": [
@@ -264,9 +270,7 @@
         {
           "target": "nsis",
           "arch": [
-            "x64",
-            "ia32",
-            "arm64"
+            "x64"
           ]
         },
         {
