@@ -96,3 +96,8 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
   - Thêm remote `origin https://github.com/callmevuhuy/BookReader.git`.
   - Đẩy toàn bộ lịch sử commit hoàn chỉnh của dự án lên cả 2 nhánh `main` và `master`.
   - Đồng bộ thành công 100% lên GitHub.
+- 2026-10-22 — Thêm mới TODO khảo sát và giải pháp cho Archive of Our Own (AO3) (`Given Docs/TODO_ao3.md`):
+  - Phân tích rào cản từ link mẫu `https://archiveofourown.org/works/93774621/chapters/250261051`: HTTP 403 Cloudflare Bot Challenge ("Shields are up!") và màn hình xác nhận độ tuổi (`view_adult=true`).
+  - Thiết kế kiến trúc giải pháp phiên Electron In-App Session và cơ chế tải kép (Fast EPUB qua native endpoint `/downloads/{work_id}/...` hoặc Granular Parser qua `?view_full_work=true`).
+  - Cập nhật liên kết tham chiếu tại `README.md` và `Given Docs/handoff.md`.
+  - Dọn dẹp các thư mục tạm trong workspace chuẩn bị kết thúc phiên làm việc.

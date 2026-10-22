@@ -163,6 +163,17 @@ All automated test suites can be run from `X:\`:
   - Extract the decoded text nodes from the rendered DOM after page load.
   - Enforce polite throttled intervals ($\ge 2.0$s) between chapter navigations.
 
+### TODO: Archive of Our Own (AO3) Adapter (`archiveofourown.org`)
+*Full detailed technical specification and roadmap document:* [`Given Docs/TODO_ao3.md`](file:///D:/VSCode/Project/For%20Fun/Novel%20Libary/Given%20Docs/TODO_ao3.md)
+
+- **Problem Analysis:**
+  1. **Cloudflare Bot Challenge ("Shields are up!"):** Server returns HTTP 403 on direct HTTP requests.
+  2. **Adult Content Warning Gate:** Requires `view_adult=true` cookie or query parameter for mature/explicit works.
+  3. **Work Structure & Dual Download Paths:** AO3 supports both granular chapter reading and a native EPUB download feature (`/downloads/<work_id>/<name>.epub`) or full work view (`?view_full_work=true`).
+- **Potential Implementation Plan:**
+  - Use Electron in-app session to allow 1-time Cloudflare / Adult confirmation if challenged.
+  - Support single-click direct EPUB ingestion from AO3's native downloads endpoint or sequential full-work scraping.
+
 ---
 
 ## 7. License & Credits
