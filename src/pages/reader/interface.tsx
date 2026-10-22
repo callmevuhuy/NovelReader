@@ -47,6 +47,7 @@ export interface ReaderState {
   isPreventTrigger: boolean;
   hoverPanel: string;
   scale: string;
+  fontSize: string;
   isShowScale: boolean;
   isNearEdge: boolean;
   totalDuration: number;

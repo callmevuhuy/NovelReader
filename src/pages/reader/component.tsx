@@ -26,7 +26,7 @@ import {
   clearDiscordPresence,
 } from "../../utils/reader/discordRPC";
 import SupportDialog from "../../components/dialogs/supportDialog";
-import { READING_PANEL_TOGGLE_EVENT } from "../../utils/reader/mouseEvent";
+import { READING_PANEL_TOGGLE_EVENT, performZoom } from "../../utils/reader/mouseEvent";
 import { isReadingRawPDF, throttle } from "../../utils/common";
 declare var window: any;
 let lock = false; //prevent from clicking too fasts
@@ -110,6 +110,7 @@ class Reader extends React.Component<ReaderProps, ReaderState> {
       totalDuration: 0,
       currentDuration: 0,
       scale: ConfigService.getReaderConfig("scale") || "1",
+      fontSize: ConfigService.getReaderConfig("fontSize") || "17",
       isTouch: ConfigService.getReaderConfig("isTouch") === "yes",
       isPreventTrigger:
         ConfigService.getReaderConfig("isPreventTrigger") === "yes",
@@ -117,6 +118,48 @@ class Reader extends React.Component<ReaderProps, ReaderState> {
       isNearEdge: false,
     };
   }
+
+  handleZoomIn = () => {
+    performZoom(
+      1,
+      this.props.currentBook ? this.props.currentBook.format : "",
+      this.props.currentBook ? this.props.currentBook.key : "",
+      this.props.handleScale,
+      this.props.renderBookFunc
+    );
+    this.setState({
+      scale: ConfigService.getReaderConfig("scale") || "1",
+      fontSize: ConfigService.getReaderConfig("fontSize") || "17",
+    });
+  };
+
+  handleZoomOut = () => {
+    performZoom(
+      -1,
+      this.props.currentBook ? this.props.currentBook.format : "",
+      this.props.currentBook ? this.props.currentBook.key : "",
+      this.props.handleScale,
+      this.props.renderBookFunc
+    );
+    this.setState({
+      scale: ConfigService.getReaderConfig("scale") || "1",
+      fontSize: ConfigService.getReaderConfig("fontSize") || "17",
+    });
+  };
+
+  handleZoomReset = () => {
+    performZoom(
+      0,
+      this.props.currentBook ? this.props.currentBook.format : "",
+      this.props.currentBook ? this.props.currentBook.key : "",
+      this.props.handleScale,
+      this.props.renderBookFunc
+    );
+    this.setState({
+      scale: ConfigService.getReaderConfig("scale") || "1",
+      fontSize: ConfigService.getReaderConfig("fontSize") || "17",
+    });
+  };
   componentDidMount() {
     if (ConfigService.getReaderConfig("isMergeWord") === "yes") {
       document
@@ -489,15 +532,14 @@ class Reader extends React.Component<ReaderProps, ReaderState> {
         <div
           style={{
             position: "absolute",
-            top: "0px",
+            top: "8px",
             right:
-              this.props.isSettingLocked || this.props.isDockedRight ? 300 : 5,
+              this.props.isSettingLocked || this.props.isDockedRight ? 310 : 15,
             zIndex: 10,
-            width: "120px",
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
-            opacity: this.state.isNearEdge ? 1 : 0,
+            opacity: this.state.isNearEdge ? 1 : 0.75,
             transition: "opacity 0.3s ease",
             color: ConfigService.getReaderConfig("textColor")
               ? ConfigService.getReaderConfig("textColor")
@@ -506,6 +548,44 @@ class Reader extends React.Component<ReaderProps, ReaderState> {
           onMouseEnter={() => this.setState({ isNearEdge: true })}
           onMouseLeave={() => this.setState({ isNearEdge: false })}
         >
+          {/* Quick Zoom & Font Size Control */}
+          <div className="reader-quick-zoom-bar">
+            <button
+              className="reader-quick-zoom-btn"
+              title={
+                this.props.currentBook && this.props.currentBook.format === "PDF"
+                  ? "Zoom Out (Ctrl - / Ctrl Wheel)"
+                  : "Smaller Font (Ctrl - / Ctrl Wheel)"
+              }
+              onClick={this.handleZoomOut}
+            >
+              {this.props.currentBook && this.props.currentBook.format === "PDF"
+                ? "-"
+                : "A-"}
+            </button>
+            <span
+              className="reader-quick-zoom-val"
+              title="Click to reset default (Ctrl 0)"
+              onClick={this.handleZoomReset}
+            >
+              {this.props.currentBook && this.props.currentBook.format === "PDF"
+                ? `${Math.round(parseFloat(ConfigService.getReaderConfig("scale") || "1") * 100)}%`
+                : `${ConfigService.getReaderConfig("fontSize") || "17"}px`}
+            </span>
+            <button
+              className="reader-quick-zoom-btn"
+              title={
+                this.props.currentBook && this.props.currentBook.format === "PDF"
+                  ? "Zoom In (Ctrl + / Ctrl Wheel)"
+                  : "Larger Font (Ctrl + / Ctrl Wheel)"
+              }
+              onClick={this.handleZoomIn}
+            >
+              {this.props.currentBook && this.props.currentBook.format === "PDF"
+                ? "+"
+                : "A+"}
+            </button>
+          </div>
           {(this.props.readerMode === "scroll" ||
             this.props.readerMode === "single") && (
             <div

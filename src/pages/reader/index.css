@@ -251,3 +251,67 @@
 .reader-zoom-in-icon-container {
   font-size: 23px;
 }
+
+.reader-quick-zoom-bar {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(128, 128, 128, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  border-radius: 20px;
+  padding: 3px 6px;
+  margin-right: 8px;
+  user-select: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.2s ease;
+  height: 34px;
+  box-sizing: border-box;
+}
+
+.reader-quick-zoom-bar:hover {
+  background: rgba(128, 128, 128, 0.28);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.reader-quick-zoom-btn {
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 12px;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.1s ease;
+  height: 26px;
+}
+
+.reader-quick-zoom-btn:hover {
+  background: rgba(128, 128, 128, 0.35);
+}
+
+.reader-quick-zoom-btn:active {
+  transform: scale(0.92);
+}
+
+.reader-quick-zoom-val {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 6px;
+  cursor: pointer;
+  min-width: 44px;
+  text-align: center;
+  color: inherit;
+  transition: opacity 0.15s ease;
+  line-height: 26px;
+}
+
+.reader-quick-zoom-val:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}

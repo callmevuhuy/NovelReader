@@ -1,6 +1,8 @@
 import { ConfigService } from "../../assets/lib/kookit-extra-browser.min";
 import { isElectron } from "react-device-detect";
 import { getIframeDoc, getIframeWin } from "./docUtil";
+import toast from "react-hot-toast";
+import styleUtil from "./styleUtil";
 import {
   handleExitFullScreen,
   handleFullScreen,
@@ -371,6 +373,112 @@ export const scrollChapter = async (
   }
 };
 let lastScaleTime = 0;
+
+export const performZoom = (
+  direction: 1 | -1 | 0,
+  format: string,
+  key: string,
+  handleScale: (scale: string) => void,
+  renderBookFunc: () => void
+) => {
+  const isPDF = format === "PDF";
+  if (isPDF) {
+    if (direction === 0) {
+      ConfigService.setReaderConfig("scale", "1");
+      handleScale("1");
+      renderBookFunc();
+      toast.success("Zoom: 100% (Default)", { id: "reader-zoom", duration: 1000 });
+      return;
+    }
+    const currentScale = parseFloat(ConfigService.getReaderConfig("scale") || "1");
+    const delta = direction > 0 ? 0.1 : -0.1;
+    const newScale = Math.min(Math.max(Math.round((currentScale + delta) * 10) / 10, 0.5), 3.0);
+    ConfigService.setReaderConfig("scale", newScale.toString());
+    handleScale(newScale.toString());
+    renderBookFunc();
+    toast.success(`Zoom: ${Math.round(newScale * 100)}%`, { id: "reader-zoom", duration: 1000 });
+  } else {
+    if (direction === 0) {
+      ConfigService.setReaderConfig("fontSize", "17");
+      styleUtil.addDefaultCss(key);
+      renderBookFunc();
+      toast.success("Font Size: 17px (Default)", { id: "reader-zoom", duration: 1000 });
+      return;
+    }
+    const currentSize = parseInt(ConfigService.getReaderConfig("fontSize") || "17", 10);
+    const delta = direction > 0 ? 2 : -2;
+    const newSize = Math.min(Math.max(currentSize + delta, 12), 72);
+    ConfigService.setReaderConfig("fontSize", newSize.toString());
+    styleUtil.addDefaultCss(key);
+    renderBookFunc();
+    toast.success(`Font Size: ${newSize}px`, { id: "reader-zoom", duration: 1000 });
+  }
+};
+
+export const handleZoomWheel = (
+  event: any,
+  format: string,
+  key: string,
+  handleScale: (scale: string) => void,
+  renderBookFunc: () => void
+): boolean => {
+  if (!event.ctrlKey) return false;
+  event.preventDefault();
+  const currentTime = Date.now();
+  if (currentTime - lastScaleTime < 150) {
+    return true;
+  }
+  lastScaleTime = currentTime;
+  const direction = event.deltaY < 0 ? 1 : -1;
+  performZoom(direction, format, key, handleScale, renderBookFunc);
+  return true;
+};
+
+export const handleZoomKey = (
+  event: any,
+  format: string,
+  key: string,
+  handleScale: (scale: string) => void,
+  renderBookFunc: () => void
+): boolean => {
+  if (!event.ctrlKey && !event.metaKey) return false;
+
+  const isPlus =
+    event.key === "+" ||
+    event.key === "=" ||
+    event.code === "Equal" ||
+    event.code === "NumpadAdd" ||
+    event.keyCode === 187 ||
+    event.keyCode === 107;
+  const isMinus =
+    event.key === "-" ||
+    event.key === "_" ||
+    event.code === "Minus" ||
+    event.code === "NumpadSubtract" ||
+    event.keyCode === 189 ||
+    event.keyCode === 109;
+  const isZero =
+    event.key === "0" ||
+    event.code === "Digit0" ||
+    event.code === "Numpad0" ||
+    event.keyCode === 48 ||
+    event.keyCode === 96;
+
+  if (!isPlus && !isMinus && !isZero) return false;
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (isZero) {
+    performZoom(0, format, key, handleScale, renderBookFunc);
+  } else if (isPlus) {
+    performZoom(1, format, key, handleScale, renderBookFunc);
+  } else if (isMinus) {
+    performZoom(-1, format, key, handleScale, renderBookFunc);
+  }
+  return true;
+};
+
 export const bindHtmlEvent = (
   rendition: any,
   doc: any,
@@ -382,7 +490,10 @@ export const bindHtmlEvent = (
 ) => {
   doc.addEventListener(
     "keydown",
-    async (event) => {
+    async (event: any) => {
+      if (handleZoomKey(event, format, key, handleScale, renderBookFunc)) {
+        return;
+      }
       if (lock) return;
       lock = true;
       await arrowKeys(rendition, event, readerMode, format, key);
@@ -394,22 +505,8 @@ export const bindHtmlEvent = (
 
   doc.addEventListener(
     "wheel",
-    async (event) => {
-      if (event.ctrlKey && readerMode !== "double") {
-        const currentTime = Date.now();
-        if (currentTime - lastScaleTime < 1500) {
-          return;
-        }
-        lastScaleTime = currentTime;
-        event.preventDefault();
-        let scale = parseFloat(ConfigService.getReaderConfig("scale") || "1");
-        if (event.deltaY < 0) {
-          ConfigService.setReaderConfig("scale", scale + 0.1 + "");
-        } else {
-          ConfigService.setReaderConfig("scale", scale - 0.1 + "");
-        }
-        handleScale(ConfigService.getReaderConfig("scale") || "1");
-        renderBookFunc();
+    async (event: any) => {
+      if (handleZoomWheel(event, format, key, handleScale, renderBookFunc)) {
         return;
       }
       // 阅读尺等辅助模式下滚轮完全接管为逐段导航，preventDefault 必须在
@@ -452,12 +549,25 @@ export const bindHtmlEvent = (
 
   window.addEventListener(
     "keydown",
-    async (event) => {
+    async (event: any) => {
+      if (handleZoomKey(event, format, key, handleScale, renderBookFunc)) {
+        return;
+      }
       if (lock) return;
       lock = true;
       await arrowKeys(rendition, event, readerMode, format, key);
       handleLocation(key, rendition);
       setTimeout(() => (lock = false), throttleTime);
+    },
+    { passive: false }
+  );
+
+  window.addEventListener(
+    "wheel",
+    async (event: any) => {
+      if (handleZoomWheel(event, format, key, handleScale, renderBookFunc)) {
+        return;
+      }
     },
     { passive: false }
   );
