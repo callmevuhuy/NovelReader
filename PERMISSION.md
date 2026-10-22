@@ -13,3 +13,5 @@
 - Ngày 2026-10-22: DNS vẫn không phân giải được `github.com`, `registry.npmjs.org` hoặc `truyensac.buzz`.
 - Đã thử `corepack yarn --version`; Corepack không tải được Yarn do `ENOTFOUND registry.npmjs.org`, nên chưa cài công cụ hoặc dependency nào.
 - Chưa tải nội dung truyện. Chờ kết nối mạng khả dụng rồi tiếp tục.
+
+- Thử lại ngày 2026-10-22: GitHub và TruyenSac không phân giải được DNS; npm registry trả về `ENOTFOUND`, nên Corepack không thể lấy Yarn. Không cài package và không tải nội dung.
