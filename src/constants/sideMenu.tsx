@@ -5,7 +5,7 @@ export const sideMenu = [
     mode: "home",
   },
   {
-    name: "Import Novel",
+    name: "Data Importer",
     icon: "internet",
     mode: "import-novel",
   },

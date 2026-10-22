@@ -83,3 +83,8 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
   - Tích hợp `GenericNovelAdapter` vào `NovelJobManager` làm fallback phổ quát cho mọi website truyện không có mã hóa/chặn nội dung; sửa triệt để cơ chế đồng bộ trạng thái `manifest` giữa bộ nhớ đệm và đĩa cứng khi tải chương và hoàn tất job.
   - Chạy kiểm thử toàn trình tự động: inspect truyện -> tải tuần tự có delay 1.2s -> ghi đĩa nguyên tử tại `D:\Ebook\Novel Reader\me-toi-la-giao-vien-day-van\` -> xuất EPUB3 hợp chuẩn (8.711 bytes). Toàn bộ test suite pass 100%, frontend React compile thành công.
   - Cập nhật tài liệu `workflow.md`, `handoff.md`, `README.md` sẵn sàng cho lần push đầu tiên lên GitHub.
+- 2026-10-22 — Xử lý phản hồi người dùng: Double check và khắc phục triệt để vấn đề adapter chưa ăn khớp trên app desktop đóng gói; đổi tên "Novel Importer" thành "Data Importer":
+  - Xác định nguyên nhân: Lượt trước mới chạy `npm run build` (cho thư mục `build/`) mà chưa đóng gói lại các file thực thi trong `dist/` (`dist/win-unpacked/`, `dist/Novel Reader-2.4.6-x64-Portable.exe`), khiến file thực thi vẫn nạp `app.asar` cũ.
+  - Tăng cường độ ổn định cho `GenericNovelAdapter`: Bổ sung cơ chế auto-retry khi socket mạng bị reset/hang up, cấu hình `Connection: 'close'` và header desktop Chrome 124 chuẩn.
+  - Đổi tên toàn bộ "Novel Importer" / "Import Novel" thành "Data Importer" trên thanh điều hướng sidebar (`src/constants/sideMenu.tsx`) và giao diện chính (`src/containers/importer/component.tsx`).
+  - Biên dịch và đóng gói lại toàn bộ bộ cài Windows (`npx electron-builder --win --x64`) tạo các bản thực thi mới nhất trong `dist/`. Đã kiểm tra trực tiếp bên trong `app.asar` có đầy đủ `generic.js` và UI Data Importer.

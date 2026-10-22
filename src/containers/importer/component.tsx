@@ -51,12 +51,12 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
   handleInspect = async () => {
     const url = this.state.inputUrl.trim();
     if (!url) {
-      toast.error('Please enter a novel URL');
+      toast.error('Please enter a story or novel URL');
       return;
     }
 
     if (!isElectron || !window.electronAPI) {
-      toast.error('Novel importer requires Electron desktop environment');
+      toast.error('Data importer requires Electron desktop environment');
       return;
     }
 
@@ -266,7 +266,7 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
         <div className="importer-title-bar">
           <div className="importer-title">
             <span className="icon-download" style={{ fontSize: '24px' }}></span>
-            <span>Web Novel Importer</span>
+            <span>Data Importer</span>
           </div>
 
           <div className="importer-tabs">
@@ -293,7 +293,7 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
             {/* Input card */}
             <div className="importer-card">
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#666', marginBottom: '8px' }}>
-                Novel URL or Chapter URL:
+                Story / Novel URL or Chapter URL:
               </label>
               <div className="importer-input-group">
                 <input
@@ -309,7 +309,7 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                   onClick={this.handleInspect}
                   disabled={isInspecting}
                 >
-                  {isInspecting ? 'Inspecting...' : 'Inspect Novel'}
+                  {isInspecting ? 'Inspecting...' : 'Inspect URL'}
                 </button>
               </div>
               <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>

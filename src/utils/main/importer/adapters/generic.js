@@ -8,10 +8,10 @@ class GenericNovelAdapter extends BaseAdapter {
   constructor() {
     super('GenericNovel');
     this.defaultHeaders = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
       'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
       'Accept-Language': 'vi,en-US;q=0.9,en;q=0.8',
-      'Cache-Control': 'no-cache',
+      'Connection': 'close',
     };
   }
 
@@ -29,9 +29,9 @@ class GenericNovelAdapter extends BaseAdapter {
   }
 
   /**
-   * Flexible HTTP/HTTPS request with automatic redirect resolution and timeout handling
+   * Flexible HTTP/HTTPS request with automatic redirect resolution, timeout, and retry handling
    */
-  request(url, options = {}) {
+  request(url, options = {}, retries = 2) {
     return new Promise((resolve, reject) => {
       try {
         const parsed = new URL(url);
@@ -49,7 +49,7 @@ class GenericNovelAdapter extends BaseAdapter {
             if (!redirectUrl.startsWith('http')) {
               redirectUrl = new URL(redirectUrl, url).href;
             }
-            return resolve(this.request(redirectUrl, options));
+            return resolve(this.request(redirectUrl, options, retries));
           }
 
           if (res.statusCode === 403 || res.statusCode === 429) {
@@ -65,7 +65,16 @@ class GenericNovelAdapter extends BaseAdapter {
           res.on('end', () => resolve(data));
         });
 
-        req.on('error', (err) => {
+        req.on('error', async (err) => {
+          if (retries > 0 && (err.code === 'ECONNRESET' || err.message.includes('hang up') || err.code === 'ETIMEDOUT')) {
+            await new Promise(r => setTimeout(r, 1000));
+            try {
+              const retryRes = await this.request(url, options, retries - 1);
+              return resolve(retryRes);
+            } catch (retryErr) {
+              return reject(retryErr);
+            }
+          }
           reject(new Error(`Network request failed: ${err.message}`));
         });
 
@@ -93,7 +102,7 @@ class GenericNovelAdapter extends BaseAdapter {
     const segments = pathname.split('/').filter(Boolean);
 
     const chapterPatterns = [
-      /^(chuong|chapter|chap|phan|hoi|c|ep|episode)[\-_]?\d+/i,
+      /^(chuong|chapter|chap|phan|hoi|tiet|c|ep|episode)[\-_]?\d+/i,
       /^\d+$/,
     ];
 
@@ -124,6 +133,16 @@ class GenericNovelAdapter extends BaseAdapter {
   }
 
   /**
+   * Extract number from chapter title or URL for sorting
+   */
+  extractChapterNumber(textOrUrl) {
+    const match = textOrUrl.match(/(?:chương|chapter|phần|hồi|chap|c|ep)[\s\-_]*(\d+)/i) ||
+                  textOrUrl.match(/[\-_](\d+)\/?$/) ||
+                  textOrUrl.match(/\/(\d+)\/?$/);
+    return match ? parseInt(match[1], 10) : null;
+  }
+
+  /**
    * Inspect novel from URL and return metadata & chapter list
    */
   async inspectNovel(url) {
@@ -140,6 +159,10 @@ class GenericNovelAdapter extends BaseAdapter {
       '.post-title h1',
       '.post-title',
       '.manga-info h1',
+      '.book-title',
+      '.story-title',
+      '.novel-title',
+      'h1.title',
       'h1',
       'title'
     ];
@@ -161,15 +184,21 @@ class GenericNovelAdapter extends BaseAdapter {
       '.author a',
       '.manga-authors a',
       'meta[name="author"]',
+      'meta[property="books:author"]',
       'a[href*="/tac-gia/"]',
-      'a[href*="/author/"]'
+      'a[href*="/author/"]',
+      '.info a[href*="tac-gia"]',
+      '.author',
+      '.byline a'
     ];
     for (const sel of authorSelectors) {
       const el = doc.querySelector(sel);
       if (el) {
         author = el.getAttribute('content') || el.textContent;
         author = this.cleanText(author);
-        if (author && !author.toLowerCase().includes('updating')) break;
+        if (author && !author.toLowerCase().includes('updating') && !author.toLowerCase().includes('đang cập nhật')) {
+          break;
+        }
       }
     }
 
@@ -180,7 +209,9 @@ class GenericNovelAdapter extends BaseAdapter {
       '.tab-summary .summary_image img',
       '.manga-about img',
       'meta[property="og:image"]',
-      '.poster img'
+      '.book-info .book-img img',
+      '.poster img',
+      '.thumb img'
     ];
     for (const sel of coverSelectors) {
       const el = doc.querySelector(sel);
@@ -201,6 +232,8 @@ class GenericNovelAdapter extends BaseAdapter {
       '.description-summary .summary__content',
       '.summary__content',
       '.manga-excerpt',
+      '.desc-text',
+      '.story-detail-info',
       '.entry-content',
       'meta[property="og:description"]',
       'meta[name="description"]'
@@ -254,7 +287,7 @@ class GenericNovelAdapter extends BaseAdapter {
     // Strategy B: Static in-page chapter list selectors
     if (chapters.length === 0) {
       const chapLinks = Array.from(doc.querySelectorAll(
-        '.listing-chapters a, .list-chapter a, #list-chapter a, .chapter-list a, .wp-manga-chapter a, ul.chapters a, .table-of-contents a'
+        '.listing-chapters a, .list-chapter a, #list-chapter a, .chapter-list a, .wp-manga-chapter a, ul.chapters a, .table-of-contents a, .list-chap a, #list-chapters a, .list-chapters a, .chapter-name a, .chapters-list a, .list-content a, .l-chapters a, .ul-list-chaps a, .list-truyen a, #dsc a, ol.chapter li a'
       ));
 
       const seen = new Set();
@@ -268,6 +301,43 @@ class GenericNovelAdapter extends BaseAdapter {
             url: new URL(href, novelUrl).href
           });
         }
+      }
+    }
+
+    // Strategy C: Comprehensive DOM scan for chapter anchors
+    if (chapters.length === 0) {
+      const allAnchors = Array.from(doc.querySelectorAll('a[href]'));
+      const seen = new Set();
+      for (const a of allAnchors) {
+        const href = a.getAttribute('href');
+        const text = this.cleanText(a.textContent);
+        if (!href || href === '#' || href.startsWith('javascript:')) continue;
+        const isChapterPattern = /(chuong|chapter|chap|phan|hoi|tiet|c)[\-_]?\d+/i.test(href) ||
+                                 /^(chương|chapter|phần|hồi|tiết|chap)\s*\d+/i.test(text);
+        if (isChapterPattern && !seen.has(href)) {
+          seen.add(href);
+          chapters.push({
+            title: text || `Chapter ${chapters.length + 1}`,
+            url: new URL(href, novelUrl).href
+          });
+        }
+      }
+    }
+
+    // Strategy D: If single chapter or one-shot URL with no TOC
+    if (chapters.length === 0) {
+      chapters.push({
+        title: title || 'Chương 1',
+        url: url
+      });
+    }
+
+    // Detect if chapters are listed in descending order (e.g. Chapter 90 down to Chapter 1)
+    if (chapters.length >= 2) {
+      const numFirst = this.extractChapterNumber(chapters[0].title) || this.extractChapterNumber(chapters[0].url);
+      const numLast = this.extractChapterNumber(chapters[chapters.length - 1].title) || this.extractChapterNumber(chapters[chapters.length - 1].url);
+      if (numFirst !== null && numLast !== null && numFirst > numLast) {
+        chapters.reverse();
       }
     }
 
@@ -304,7 +374,8 @@ class GenericNovelAdapter extends BaseAdapter {
     // Remove noise elements
     const removeSelectors = [
       'script', 'style', 'iframe', 'noscript', '.ads', '.ad-box',
-      '.adsbygoogle', '.sharedaddy', '.wp-manga-nav', '.navigation'
+      '.adsbygoogle', '.sharedaddy', '.wp-manga-nav', '.navigation',
+      '.header', '.footer', '.comment-area', '#comments'
     ];
     removeSelectors.forEach(sel => {
       doc.querySelectorAll(sel).forEach(el => el.remove());
@@ -317,6 +388,7 @@ class GenericNovelAdapter extends BaseAdapter {
       'h1.entry-title',
       '#chapter-heading',
       '.breadcrumb li.active',
+      '.chapter-title',
       'h1',
       'h2'
     ];
@@ -341,11 +413,21 @@ class GenericNovelAdapter extends BaseAdapter {
       '.reading-content',
       '#chapter-content',
       '.chapter-content',
+      '#chapter-c',
+      '.chapter-c',
+      '#content',
+      '.content',
       '.entry-content_wrap',
       '.entry-content',
       '.user-content',
       '#js-read__content',
-      '.prose'
+      '#story-text',
+      '.story-text',
+      '.prose',
+      'article',
+      '.post-content',
+      '#read-content',
+      '.read-content',
     ];
 
     let contentEl = null;
@@ -355,6 +437,19 @@ class GenericNovelAdapter extends BaseAdapter {
         contentEl = el;
         break;
       }
+    }
+
+    // Largest text container fallback if no known selector matched
+    if (!contentEl) {
+      let maxLen = 0;
+      doc.querySelectorAll('div, section, article, main').forEach(el => {
+        if (el.matches('header, nav, footer, aside, .sidebar, .comments, .navbar')) return;
+        const text = el.textContent.trim();
+        if (text.length > maxLen) {
+          maxLen = text.length;
+          contentEl = el;
+        }
+      });
     }
 
     if (!contentEl) {
