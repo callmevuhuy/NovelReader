@@ -13,8 +13,9 @@ Xây dựng ứng dụng đọc sách Windows offline tên **Novel Reader**, d�
 - **Giai đoạn 0 — Điều kiện đầu vào và khảo sát: Xong.**
 - **Giai đoạn 1 — Bản đọc offline nền tảng: Xong.** Đã hoàn thành việc cắt bỏ tính năng online/premium/cloud, loại bỏ đa ngôn ngữ và chỉ giữ tiếng Anh, cập nhật nhận diện thương hiệu Novel Reader, kiểm thử thành công khả năng đọc offline, lưu SQLite, ghi nhớ vị trí đọc và tìm kiếm tiếng Việt trên 9 tác phẩm thử nghiệm (7 PDF Harry Potter, 1 EPUB, 1 TXT). `npm run build` thành công, TypeScript kiểm tra không lỗi.
 - **Giai đoạn 2 — Mô hình dữ liệu và giao diện nhập: Xong.** Đã triển khai kiến trúc BaseAdapter và TruyenSac adapter; lưu trữ manifest v1.0.0 và chapter files tại `D:\Ebook\Novel Reader\<bookId>`; NovelJobManager hỗ trợ tải tuần tự có delay, pause/resume, phục hồi sau khi mở lại app; giao diện Web Novel Importer trong sidebar; lấy thành công và bảo toàn nguyên vẹn 154 đoạn văn (20.529 ký tự Unicode tiếng Việt) của Chương 1 tác phẩm "12 Nữ Thần".
-- **Giai đoạn 3 — Adapter website đầu tiên và pilot: Chưa bắt đầu.** Đây là công việc tiếp theo sau khi người dùng xác nhận kết quả Giai đoạn 2.
-- Các giai đoạn 4–5: Chưa bắt đầu.
+- **Giai đoạn 3 — Adapter website đầu tiên và pilot: Xong.** Tải tuần tự thành công các Chương 2, 3, 4 tác phẩm "12 Nữ Thần" từ TruyenSac theo URL điều hướng thực tế với delay 1.5s/chương; toàn bộ 4 chương đầu được lưu trữ nguyên tử và tính mã băm SHA-256 dưới `D:\Ebook\Novel Reader\12-nu-than\chapters\`. Đã kiểm thử xuất EPUB3 hợp chuẩn tiếng Việt (`exports/12-nu-than.epub`).
+- **Giai đoạn 4 — Xuất EPUB và thư viện: Chưa bắt đầu.** Đây là công việc tiếp theo sau khi người dùng xác nhận kết quả Giai đoạn 3.
+- Giai đoạn 5: Chưa bắt đầu.
 - Commit mã nguồn Giai đoạn 1: `1d24c5c`.
 - ZIP gốc `Koodo Reader/koodo-reader-2.4.6.zip` tiếp tục được giữ nguyên vẹn cho đến khi toàn bộ dự án hoàn tất.
 
@@ -53,9 +54,9 @@ Hai lần chạy dev ban đầu đã dùng hồ sơ Electron mặc định. Các
 
 ## 6. Bước tiếp theo cho người nhận
 
-1. Báo cáo kết quả Giai đoạn 2 và dữ liệu Chương 1 đã lấy cho người dùng, chờ xác nhận trước khi sang Giai đoạn 3 (Pilot download).
-2. Chuẩn bị cho **Giai đoạn 3** theo `workflow.md`: chạy pilot quy mô nhỏ (ví dụ 3 chương tiếp theo: Chương 2, 3, 4), so sánh tính toàn vẹn tiêu đề, dấu câu, kiểm tra chống bot/403/429.
-3. Luôn dừng và chờ người dùng xác nhận trước khi thực hiện bất kỳ lượt tải hàng loạt nào.
+1. Báo cáo kết quả pilot Giai đoạn 3 (tải thành công Chương 2, 3, 4 và xuất EPUB mẫu) cho người dùng, chờ xác nhận trước khi sang Giai đoạn 4.
+2. Chuẩn bị cho **Giai đoạn 4** theo `workflow.md`: hoàn thiện luồng xuất EPUB tự động, đưa sách đã tải vào thư viện ứng dụng qua đường import chính thức của app (`BookUtil.addBook`), hỗ trợ xuất lại, kiểm tra hiệu năng với mục lục nhiều chương.
+3. Luôn dừng và chờ người dùng xác nhận trước khi thực hiện tải hàng loạt các chương tiếp theo.
 4. Đảm bảo mọi lệnh tiếp tục chạy từ ổ `X:` (`subst X: "D:\VSCode\Project\For Fun\Novel Libary"`).
 
 ## 7. Quy tắc duy trì handoff
@@ -67,3 +68,4 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
 - 2026-10-22 — Tạo bản bàn giao ban đầu từ prompt, workflow và trạng thái Giai đoạn 0.
 - 2026-10-22 — Hoàn tất Giai đoạn 1 (Bản đọc offline nền tảng). Cắt bỏ tính năng online/pro/sync, chuyển giao diện sang tiếng Anh duy nhất, cập nhật nhận diện Novel Reader, xác minh lưu trữ SQLite và hiển thị Unicode tiếng Việt trên 9 tác phẩm thử nghiệm. Cập nhật README.md và commit mã nguồn `1d24c5c`. Sẵn sàng chờ xác nhận để vào Giai đoạn 2.
 - 2026-10-22 — Hoàn tất Giai đoạn 2 (Mô hình dữ liệu và giao diện nhập truyện). Xây dựng BaseAdapter, TruyenSac adapter, NovelStorage (manifest v1.0.0, chapters JSON), NovelJobManager (tuần tự, delay, pause/resume, phục hồi job), IPC bridge và giao diện React NovelImporter. Tải và lưu trữ thành công dữ liệu Chương 1 "12 Nữ Thần" vào `D:\Ebook\Novel Reader\12-nu-than\` (154 đoạn văn, 20.529 ký tự có dấu tiếng Việt). Kiểm thử tự động và build thành công 100%. Sẵn sàng chờ xác nhận để sang Giai đoạn 3 (Pilot).
+- 2026-10-22 — Hoàn tất Giai đoạn 3 (Pilot adapter TruyenSac): tải tuần tự thành công các Chương 2, 3, 4 tác phẩm "12 Nữ Thần" với độ trễ 1.5s mỗi request. Đã lưu trữ nguyên tử 4 chương đầu (tổng 54.691 ký tự) tại `D:\Ebook\Novel Reader\12-nu-than\chapters\`, cập nhật manifest.json, và xuất thành công file EPUB3 thử nghiệm `exports/12-nu-than.epub` (31.5 KB). Sẵn sàng chờ xác nhận để vào Giai đoạn 4 (Xuất EPUB và tích hợp thư viện).

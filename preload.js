@@ -9,6 +9,7 @@ const INVOKE_CHANNELS = new Set([
   "novel-job-status",
   "novel-get-saved-jobs",
   "novel-get-chapter-content",
+  "novel-export-epub",
   "cancel-download-app",
   "discord-rpc-update",
   "discord-rpc-clear",

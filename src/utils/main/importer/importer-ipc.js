@@ -55,6 +55,16 @@ function registerNovelImporterIpc() {
     }
   });
 
+  ipcMain.handle('novel-export-epub', async (event, bookId) => {
+    try {
+      const EpubExporter = require('./epub-exporter');
+      const exporter = new EpubExporter(manager.storage);
+      return { success: true, data: await exporter.exportBook(bookId) };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
   ipcMain.handle('novel-get-saved-jobs', async () => {
     try {
       return { success: true, data: manager.getSavedNovels() };

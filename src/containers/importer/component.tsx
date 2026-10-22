@@ -225,6 +225,21 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
     }
   };
 
+  handleExportEpub = async (bookId: string) => {
+    if (!isElectron || !window.electronAPI) return;
+    toast.loading('Exporting EPUB...', { id: 'export_epub' });
+    try {
+      const res = await window.electronAPI.invoke('novel-export-epub', bookId);
+      if (res && res.success) {
+        toast.success(`EPUB exported: ${(res.data.sizeBytes / 1024).toFixed(1)} KB`, { id: 'export_epub' });
+      } else {
+        toast.error(`Export failed: ${res.error}`, { id: 'export_epub' });
+      }
+    } catch (err: any) {
+      toast.error(`Error: ${err.message}`, { id: 'export_epub' });
+    }
+  };
+
   render() {
     const { activeTab, inputUrl, isInspecting, inspectResult, startChapter, endChapter, requestDelay, jobState, savedNovels, viewingChapterContent } = this.state;
     const isCollapsed = this.props.isCollapsed;
@@ -468,6 +483,12 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                       onClick={() => this.handleViewChapter(novel.bookId, 1)}
                     >
                       Read Ch. 1
+                    </button>
+                    <button
+                      className="importer-btn-secondary"
+                      onClick={() => this.handleExportEpub(novel.bookId)}
+                    >
+                      Export EPUB
                     </button>
                     <button
                       className="importer-btn-primary"
