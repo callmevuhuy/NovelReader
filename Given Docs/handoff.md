@@ -10,14 +10,12 @@ Xây dựng ứng dụng đọc sách Windows offline tên **Novel Reader**, d�
 
 ## 2. Trạng thái hiện tại
 
-- **Giai đoạn 0 — Điều kiện đầu vào và khảo sát: Xong.** Bảng trạng thái chuẩn nằm trong `workflow.md`.
-- **Giai đoạn 1 — Bản đọc offline nền tảng: Chưa bắt đầu.** Đây là công việc tiếp theo; không tự ý chuyển sang Giai đoạn 2.
-- Các giai đoạn 2–5: Chưa bắt đầu.
-- Source Koodo Reader 2.4.6 đã được đưa vào thư mục dự án; tag upstream là `v2.4.6`, release hiển thị short commit `1fd0cc7`. SHA đầy đủ chưa được xác minh.
-- Các commit nền gần nhất: `2386bea` (source baseline), `cebc4d9`, `be224aa`, `46f68ab`, `b513742` (chạy app từ source). Trước khi sửa tiếp, kiểm tra `git status` và `git log` để xác nhận trạng thái thực tế.
-- Lần bàn giao gần nhất ghi working tree sạch sau commit `b513742`; cần kiểm tra lại vì có thể đã thay đổi kể từ đó.
-- ZIP gốc `Koodo Reader/koodo-reader-2.4.6.zip` phải được giữ nguyên cho đến khi toàn bộ dự án hoàn tất; chỉ xóa ZIP gốc ở cuối dự án như người dùng yêu cầu. Không xóa bản giải nén staging nếu chưa cần và chưa được duyệt.
-- SHA-256 ZIP ghi nhận trong nhật ký trước: `D214B3E7B21C68BC10A2D9538C27918D4EC1CB3FE396F4695CA2E6BACEF1865B`.
+- **Giai đoạn 0 — Điều kiện đầu vào và khảo sát: Xong.**
+- **Giai đoạn 1 — Bản đọc offline nền tảng: Xong.** Đã hoàn thành việc cắt bỏ tính năng online/premium/cloud, loại bỏ đa ngôn ngữ và chỉ giữ tiếng Anh, cập nhật nhận diện thương hiệu Novel Reader, kiểm thử thành công khả năng đọc offline, lưu SQLite, ghi nhớ vị trí đọc và tìm kiếm tiếng Việt trên 9 tác phẩm thử nghiệm (7 PDF Harry Potter, 1 EPUB, 1 TXT). `npm run build` thành công, TypeScript kiểm tra không lỗi.
+- **Giai đoạn 2 — Mô hình dữ liệu và giao diện nhập: Chưa bắt đầu.** Đây là công việc tiếp theo sau khi người dùng xác nhận kết quả Giai đoạn 1.
+- Các giai đoạn 3–5: Chưa bắt đầu.
+- Commit mã nguồn Giai đoạn 1: `1d24c5c`.
+- ZIP gốc `Koodo Reader/koodo-reader-2.4.6.zip` tiếp tục được giữ nguyên vẹn cho đến khi toàn bộ dự án hoàn tất.
 
 ## 3. Quyết định và yêu cầu đã chốt
 
@@ -54,12 +52,10 @@ Hai lần chạy dev ban đầu đã dùng hồ sơ Electron mặc định. Các
 
 ## 6. Bước tiếp theo cho người nhận
 
-1. Đọc theo thứ tự `AGENTS.md` ở gốc dự án → `Given Docs/AGENTS.md` → `Given Docs/prompt.md` → `Given Docs/workflow.md` → tài liệu này (`Given Docs/handoff.md`).
-2. Kiểm tra `git status`, commit gần nhất, ZIP gốc và cấu hình `package.json`; không giả định trạng thái cũ vẫn còn nguyên.
-3. Tạo lại ổ `X:` theo lệnh ở mục 4 sau mỗi lần khởi động lại máy.
-4. Bắt đầu **Giai đoạn 1** theo `workflow.md`: rà soát ứng dụng đọc offline, xác định phần cần giữ/cắt và triển khai trong phạm vi đã chốt. Không làm adapter hoặc gửi HTTP tới website khi URL chưa được người dùng chọn.
-5. Dùng bản sao sách thử nghiệm trong `test-data/`; chỉ đọc dữ liệu gốc dưới `D:\Ebook`.
-6. Cập nhật `workflow.md` khi trạng thái/nhật ký giai đoạn thay đổi; sau khi Giai đoạn 1 hoàn tất, báo cáo bằng chứng và dừng chờ người dùng.
+1. Báo cáo kết quả Giai đoạn 1 cho người dùng và chờ xác nhận trước khi chuyển sang Giai đoạn 2.
+2. Chuẩn bị cho **Giai đoạn 2** theo `workflow.md`: thiết kế mô hình dữ liệu (job nhập truyện, chapter record, manifest), giao diện nhập URL, xem trước danh sách chương, chọn phạm vi tải, pause/resume.
+3. Chờ người dùng chốt URL truyện thử nghiệm trước khi bắt đầu tải qua mạng.
+4. Đảm bảo mọi lệnh tiếp tục chạy từ ổ `X:` (`subst X: "D:\VSCode\Project\For Fun\Novel Libary"`).
 
 ## 7. Quy tắc duy trì handoff
 
@@ -68,3 +64,4 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
 ### Nhật ký handoff
 
 - 2026-10-22 — Tạo bản bàn giao ban đầu từ prompt, workflow và trạng thái Giai đoạn 0.
+- 2026-10-22 — Hoàn tất Giai đoạn 1 (Bản đọc offline nền tảng). Cắt bỏ tính năng online/pro/sync, chuyển giao diện sang tiếng Anh duy nhất, cập nhật nhận diện Novel Reader, xác minh lưu trữ SQLite và hiển thị Unicode tiếng Việt trên 9 tác phẩm thử nghiệm. Cập nhật README.md và commit mã nguồn `1d24c5c`. Sẵn sàng chờ xác nhận để vào Giai đoạn 2.
