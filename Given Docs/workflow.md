@@ -12,7 +12,7 @@
 
 | Giai đoạn | Trạng thái |
 |---|---|
-| 0 — Điều kiện đầu vào và khảo sát | Đang làm |
+| 0 — Điều kiện đầu vào và khảo sát | Bị chặn |
 | 1 — Bản đọc offline nền tảng | Chưa bắt đầu |
 | 2 — Mô hình dữ liệu và giao diện nhập | Chưa bắt đầu |
 | 3 — Adapter website đầu tiên và pilot | Chưa bắt đầu |
@@ -195,3 +195,5 @@ Manifest tối thiểu gồm: URL truyện, tên/tác giả hiển thị, domain
 
 
 - 2026-10-22 — Người dùng cung cấp source ZIP Koodo Reader 2.4.6 và xác nhận có quyền tải nội dung cho dự án; yêu cầu bỏ việc hỏi lại quyền/kiểm tra robots.txt cho các lần lấy dữ liệu sau. Đã cập nhật PERMISSION.md, UPSTREAM.md và quy tắc workflow tương ứng. Giữ giới hạn dừng khi bị chặn truy cập và xác nhận trước tải hàng loạt.
+
+- 2026-10-22 — Giai đoạn 0: đã nhận và giải nén source ZIP 2.4.6 vào gốc dự án, giữ nguyên ZIP gốc; xác nhận package.json là 2.4.6 và ghi SHA-256 archive trong UPSTREAM.md. Khởi tạo Git và tạo commit nền 2386bea. Đã xác định luồng nhập (importDialog/BookUtil), metadata và lưu trữ (DatabaseService/SQLite), scripts dev/build/release và cấu hình đóng gói Windows (electron-builder/NSIS). Chưa đạt điều kiện chạy ứng dụng từ source: máy chưa có Yarn/Corepack hoặc node_modules; GitHub/TruyenSac vẫn không phân giải DNS nên chưa cài dependency, chưa kiểm tra spike HTTP. Giai đoạn 0 Bị chặn tại điều kiện công cụ/kết nối; không có nội dung truyện nào được tải. Quy tắc quyền và robots đã cập nhật theo xác nhận mới của người dùng. 
