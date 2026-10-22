@@ -3,8 +3,9 @@
 **Ngày lập:** 2026-10-22
 **Ứng dụng tham chiếu đã cài:** `C:\Users\Vux\AppData\Local\Programs\koodo-reader` (phiên bản: 2.4.6)
 **Repo nền tảng:** [koodo-reader/koodo-reader](https://github.com/koodo-reader/koodo-reader) (tag dự kiến: `v2.4.6`; SHA đầy đủ chờ xác minh trong `UPSTREAM.md`)
-**Nguồn thử nghiệm được nêu:** [12 Nữ Thần trên TruyenSac](https://truyensac.buzz/truyen/12-nu-than)
-**Thư mục dự án:** `D:\VSCode\Project\For Fun\Novel Libary`
+**URL thử nghiệm:** Chưa chốt; chờ người dùng chọn nguồn trước khi thử chức năng.
+**Thư mục dự án:** `D:\VSCode\Project\For Fun\Novel Libary`  
+**Đường dẫn làm việc cho lệnh:** dùng ổ `X:\` để tránh dấu cách. Mỗi phiên làm việc sau khi khởi động lại máy phải chạy `subst X: "D:\VSCode\Project\For Fun\Novel Libary"` trước khi cài dependency, chạy ứng dụng hoặc đóng gói. Lệnh dev cô lập hồ sơ Electron trong `test-data/dev-user-data`.
 **Sách thử nghiệm bản đọc offline:** các file có sẵn trong `D:\Ebook` (chỉ đọc; ví dụ `D:\Ebook\Harry Potter` gồm 7 file PDF tiếng Việt, mỗi file khoảng 2–5 MB)
 **Nơi lưu dữ liệu truyện tải về:** `D:\Ebook\Novel Reader\` (thư mục con riêng, đặt cấu hình được)
 
@@ -12,7 +13,7 @@
 
 | Giai đoạn | Trạng thái |
 |---|---|
-| 0 — Điều kiện đầu vào và khảo sát | Bị chặn |
+| 0 — Điều kiện đầu vào và khảo sát | Xong |
 | 1 — Bản đọc offline nền tảng | Chưa bắt đầu |
 | 2 — Mô hình dữ liệu và giao diện nhập | Chưa bắt đầu |
 | 3 — Adapter website đầu tiên và pilot | Chưa bắt đầu |
@@ -42,6 +43,19 @@ _(Mỗi mục: ngày — giai đoạn — việc đã làm — kết quả/vấn
 - 2026-10-22 — Lập kế hoạch và chốt quyết định ban đầu.
 - 2026-10-22 — Giai đoạn 0: xác nhận Koodo đã cài là 2.4.6; tìm thấy tag upstream `v2.4.6` (release ghi commit `1fd0cc7`). Có sẵn Git 2.55.0, Node.js 24.21.0 và npm 11.19.0. Chưa tải source: `git ls-remote` không phân giải được `github.com`; chưa thể xác minh SHA đầy đủ hoặc khảo sát scripts/schema/import. Điều khoản TruyenSac đã xem nhưng không quy định rõ thu thập tự động; không truy cập được `robots.txt`, do đó chưa chạy spike HTTP và chưa tải chương. Ghi chi tiết tại `UPSTREAM.md` và `PERMISSION.md`. Giai đoạn 0 bị chặn, chờ kết nối nguồn và làm rõ căn cứ quyền.
 
+- 2026-10-22 — Thử lại Giai đoạn 0: git ls-remote và truy cập trực tiếp TruyenSac thất bại do DNS không phân giải được; tra cứu web mở được điều khoản nhưng robots.txt vẫn không truy cập được. Source chưa lấy được, spike chưa chạy, không tải chương. Giai đoạn 0 tiếp tục Bị chặn. Chi tiết lần thử lại thêm vào PERMISSION.md.
+
+
+- 2026-10-22 — Người dùng cung cấp source ZIP Koodo Reader 2.4.6 và xác nhận có quyền tải nội dung cho dự án; yêu cầu bỏ việc hỏi lại quyền/kiểm tra robots.txt cho các lần lấy dữ liệu sau. Đã cập nhật PERMISSION.md, UPSTREAM.md và quy tắc workflow tương ứng. Giữ giới hạn dừng khi bị chặn truy cập và xác nhận trước tải hàng loạt.
+
+- 2026-10-22 — Giai đoạn 0: đã nhận và giải nén source ZIP 2.4.6 vào gốc dự án, giữ nguyên ZIP gốc; xác nhận package.json là 2.4.6 và ghi SHA-256 archive trong UPSTREAM.md. Khởi tạo Git và tạo commit nền 2386bea. Đã xác định luồng nhập (importDialog/BookUtil), metadata và lưu trữ (DatabaseService/SQLite), scripts dev/build/release và cấu hình đóng gói Windows (electron-builder/NSIS). Chưa đạt điều kiện chạy ứng dụng từ source: máy chưa có Yarn/Corepack hoặc node_modules; GitHub/TruyenSac vẫn không phân giải DNS nên chưa cài dependency, chưa kiểm tra spike HTTP. Giai đoạn 0 Bị chặn tại điều kiện công cụ/kết nối; không có nội dung truyện nào được tải. Quy tắc quyền và robots đã cập nhật theo xác nhận mới của người dùng. 
+- 2026-10-22 — Sau khi người dùng cho phép cài Yarn, thử lại GitHub, npm registry và TruyenSac nhưng DNS vẫn ENOTFOUND. Corepack có sẵn nhưng không thể tải Yarn; chưa cài dependency/chạy app. Giai đoạn 0 tiếp tục Bị chặn, chưa tải truyện.
+- 2026-10-22 — Retry: GitHub, npm registry và TruyenSac vẫn lỗi DNS (`Could not resolve host` / `ENOTFOUND`). Yarn và dependency chưa cài; Giai đoạn 0 giữ trạng thái Bị chặn.
+
+- 2026-10-22 — Hoàn tất Giai đoạn 0 theo phạm vi đã cập nhật: `npm ls --depth=0` cho thấy các dependency trực tiếp đã hiện diện; không cài package. Tạo mapping `X:` và chạy từ đó. React dev server compile thành công, TypeScript báo `No issues found`, Electron mở được sau khi đặt `--user-data-dir` trong `X:\test-data` và dùng native binding SQLite sẵn có từ bản cài 2.4.6 (chỉ copy vào `node_modules`, không sửa bản cài). Đã xác định import ở `importDialog`/`BookUtil.addBook`, lưu metadata qua `DatabaseService`/SQLite, và cấu hình Windows electron-builder/NSIS. Theo yêu cầu người dùng, không chạy spike HTTP; URL thử nghiệm chưa chốt. Cập nhật hướng dẫn tạo lại ổ X: mỗi phiên.
+
+- 2026-10-22 — Lưu ý vận hành: hai lần chạy dev ban đầu dùng hồ sơ Electron mặc định. Các file DB hiện có trong hồ sơ đó tại `%APPDATA%\koodo-reader\uploads\data\config` có LastWriteTime đổi lúc 18:30:41. Tôi không đọc nội dung DB, xóa hoặc khôi phục file ngoài workspace. Sau đó đã chạy app với `--user-data-dir` trong `test-data`; script dev được cập nhật để những lần sau luôn dùng hồ sơ cô lập.
+
 ## Mục tiêu
 
 Tạo một ứng dụng đọc sách desktop offline dựa trên mã nguồn công khai Koodo Reader, cùng một chức năng nhập truyện từ website theo cách có kiểm soát. Dữ liệu đầu ra phải đọc được trong ứng dụng mà không cần mạng, giữ đúng thứ tự chương, dấu tiếng Việt, mục lục và nguồn gốc từng chương.
@@ -51,7 +65,7 @@ Tạo một ứng dụng đọc sách desktop offline dựa trên mã nguồn c�
 Đây là kế hoạch cho nội dung người dùng có quyền lưu trữ.
 
 - Người dùng đã xác nhận trực tiếp có quyền tải nội dung chương phục vụ dự án (2026-10-22); đã ghi nhận trong `PERMISSION.md`. Agent không cần hỏi lại hoặc xác minh lại quyền cho các lần lấy dữ liệu sau. Không commit nội dung truyện.
-- Ghi lại điều khoản website trong `PERMISSION.md` nếu đã kiểm tra được. Theo xác nhận của người dùng, không yêu cầu agent kiểm tra `robots.txt` hoặc hỏi lại về quyền cho các lần lấy dữ liệu sau. Nếu gặp chặn truy cập, HTTP 403/429, CAPTCHA, paywall hoặc đăng nhập, dừng và báo; không lách.
+- Người dùng đã xác nhận quyền lưu nội dung; agent không hỏi lại hoặc kiểm tra `robots.txt`. URL thử nghiệm sẽ do người dùng chốt; chưa truy cập website cho tới lúc đó. Nếu một nguồn được chọn trả về HTTP 403/429, CAPTCHA, paywall, đăng nhập hoặc trang chặn, dừng và báo; không lách.
 - Không vượt paywall, đăng nhập, CAPTCHA, giới hạn truy cập hay cơ chế chống tự động hóa. Gặp HTTP 403/429 hoặc trang chặn thì dừng job và báo, không lách.
 - Nếu không được phép thu thập, dùng tác phẩm public domain, nội dung người dùng sở hữu/cấp phép, hoặc bộ dữ liệu mẫu tự tạo.
 
@@ -69,7 +83,7 @@ Tạo một ứng dụng đọc sách desktop offline dựa trên mã nguồn c�
 - Chạy tải hàng loạt lần đầu cho một tác phẩm (sau khi người dùng đã xem bản xem trước).
 - Đổi quyết định trong mục "Quyết định đã chốt".
 **Git:** commit trạng thái gốc của Koodo trước khi sửa lớn; commit sau mỗi bước có ý nghĩa; `.gitignore` gồm 
-ode_modules`, build output, `test-data/`. Nội dung truyện nằm ngoài repo nên không bao giờ được commit.
+`node_modules`, build output, `test-data/`. Nội dung truyện nằm ngoài repo nên không bao giờ được commit.
 **Cập nhật tài liệu:** sau mỗi giai đoạn, cập nhật bảng trạng thái và nhật ký ở trên.
 
 ## Quyết định kiến trúc
@@ -93,11 +107,9 @@ ode_modules`, build output, `test-data/`. Nội dung truyện nằm ngoài repo 
 7. Khi kết thúc, màn hình tổng kết số chương thành công, lỗi, bỏ qua và cần kiểm tra. Người dùng có thể mở lại chương lỗi hoặc rà soát nội dung lỗi.
 8. Ứng dụng tạo EPUB có metadata và mục lục, rồi nhập vào thư viện đọc offline. Bản gốc/manifest vẫn giữ để sửa hoặc xuất lại.
 
-## Phạm vi thử nghiệm nguồn TruyenSac
+## Nguồn URL thử nghiệm
 
-Trang [12 Nữ Thần](https://truyensac.buzz/truyen/12-nu-than) hiển thị tác giả Slaydark, trạng thái đang phát hành và 443 chương tại thời điểm kiểm tra (2026-10-22). Số này có thể thay đổi; số chương thực tế do bước xem trước quyết định (có thể lên đến ~1000 với các tác phẩm khác). Danh sách chương được phân trang và có liên kết tới trang chương.
-
-Adapter chỉ hoạt động tuần tự và tôn trọng phản hồi của máy chủ. Trước khi chạy toàn bộ danh sách, UI phải xem trước số chương và phạm vi để người dùng xác nhận lần chạy cụ thể.
+Người dùng chưa chốt URL để thử chức năng. TruyenSac từng được nêu như một ứng viên nhưng đang chờ quyết định cuối cùng. Không gửi request, chạy spike hoặc triển khai adapter cho website nào cho tới khi người dùng chọn nguồn. Sau khi chọn, dùng kết quả xem trước làm cơ sở xác định số chương và phạm vi tải.
 
 ## Các giai đoạn
 
@@ -106,11 +118,11 @@ Adapter chỉ hoạt động tuần tự và tôn trọng phản hồi của má
 - Lấy mã Koodo Reader đúng tag khớp với phiên bản đã cài; ghi `UPSTREAM.md`; `git init` và commit trạng thái gốc.
 - Ghi nhận phiên bản ứng dụng cài đặt và các phiên bản công cụ cần có (Node, trình quản lý package, công cụ đóng gói). Nếu thiếu công cụ nào, hỏi người dùng.
 - Đọc hướng dẫn đóng góp, cấu trúc mã nguồn, scripts chạy desktop, luồng import EPUB, thư viện và vị trí lưu dữ liệu.
-- Ghi nhận điều khoản website và xác nhận quyền đã có trong `PERMISSION.md`; trạng thái `robots.txt` đã được ghi nhận nhưng không phải điều kiện lặp lại cho các lần lấy dữ liệu sau theo yêu cầu người dùng.
-- **Spike nhỏ:** tải thuần HTTP một trang giới thiệu và một trang chương của nguồn thử nghiệm để xem nội dung chương có nằm sẵn trong HTML không (hay phải render bằng JS, hoặc bị chặn). Kết quả quyết định adapter có làm được hay không; nếu bị chặn thì dừng và hỏi người dùng, không tìm cách lách.
+- Xác nhận quyền người dùng đã cung cấp được ghi trong `PERMISSION.md`. Không yêu cầu kiểm tra `robots.txt` theo chỉ đạo người dùng. URL website thử nghiệm đang chờ người dùng chốt; chưa gửi request.
+- Bỏ spike HTTP ở Giai đoạn 0 theo yêu cầu người dùng; nguồn URL thử nghiệm chưa được chốt. Không truy cập nguồn website cho tới khi người dùng chọn URL.
 - Chốt quyết định kỹ thuật dựa trên repo thực tế: điểm mở rộng importer, schema thư viện và đóng gói Windows.
 
-**Điều kiện qua giai đoạn:** ứng dụng nền chạy được từ source; xác định được đường nhập EPUB và nơi lưu sách; có kết luận rõ về quyền/điều khoản nguồn và kết quả spike.
+**Điều kiện qua giai đoạn:** ứng dụng nền chạy được từ source; xác định được đường nhập EPUB, nơi lưu sách và cấu hình đóng gói Windows. Việc chọn website thử nghiệm được để lại cho giai đoạn adapter.
 
 ### Giai đoạn 1 — Bản đọc offline nền tảng
 
@@ -135,7 +147,7 @@ Adapter chỉ hoạt động tuần tự và tôn trọng phản hồi của má
 
 ### Giai đoạn 3 — Adapter website đầu tiên và pilot
 
-- Xây adapter riêng cho cấu trúc đã quan sát của nguồn thử nghiệm, trong phạm vi quyền người dùng đã xác nhận và tuân thủ giới hạn truy cập ở trên.
+- Sau khi người dùng chốt URL, xây adapter riêng cho cấu trúc nguồn đó trong phạm vi quyền đã xác nhận và tuân thủ giới hạn truy cập ở trên.
 - Nhận diện danh sách chương qua các trang mục lục, bảo toàn URL và thứ tự như website; không suy đoán số chương bị thiếu.
 - Bắt đầu ở quy mô pilot nhỏ (ví dụ 3 chương), so sánh tiêu đề và nội dung với trang nguồn, kiểm tra Unicode, phân đoạn, nội dung rỗng và trang lỗi.
 - Không bỏ qua CAPTCHA, paywall, đăng nhập hoặc biện pháp chống bot. Nếu website chặn hoặc điều khoản không cho phép, dừng adapter và chuyển sang nguồn được cấp phép.
@@ -187,15 +199,3 @@ Manifest tối thiểu gồm: URL truyện, tên/tác giả hiển thị, domain
 - Không vượt biện pháp kiểm soát truy cập; chỉ thu thập nội dung người dùng được quyền lưu; `PERMISSION.md` ghi rõ cơ sở quyền.
 - Không ghi đè hoặc làm hỏng ứng dụng Koodo đã cài trong `C:\Users\Vux\AppData\Local\Programs\koodo-reader`, và không sửa, đổi tên, xóa hay di chuyển bất kỳ file có sẵn nào trong `D:\Ebook` (ứng dụng chỉ ghi vào `D:\Ebook\Novel Reader\`).
 
-
-
-
-
-- 2026-10-22 — Thử lại Giai đoạn 0: git ls-remote và truy cập trực tiếp TruyenSac thất bại do DNS không phân giải được; tra cứu web mở được điều khoản nhưng robots.txt vẫn không truy cập được. Source chưa lấy được, spike chưa chạy, không tải chương. Giai đoạn 0 tiếp tục Bị chặn. Chi tiết lần thử lại thêm vào PERMISSION.md.
-
-
-- 2026-10-22 — Người dùng cung cấp source ZIP Koodo Reader 2.4.6 và xác nhận có quyền tải nội dung cho dự án; yêu cầu bỏ việc hỏi lại quyền/kiểm tra robots.txt cho các lần lấy dữ liệu sau. Đã cập nhật PERMISSION.md, UPSTREAM.md và quy tắc workflow tương ứng. Giữ giới hạn dừng khi bị chặn truy cập và xác nhận trước tải hàng loạt.
-
-- 2026-10-22 — Giai đoạn 0: đã nhận và giải nén source ZIP 2.4.6 vào gốc dự án, giữ nguyên ZIP gốc; xác nhận package.json là 2.4.6 và ghi SHA-256 archive trong UPSTREAM.md. Khởi tạo Git và tạo commit nền 2386bea. Đã xác định luồng nhập (importDialog/BookUtil), metadata và lưu trữ (DatabaseService/SQLite), scripts dev/build/release và cấu hình đóng gói Windows (electron-builder/NSIS). Chưa đạt điều kiện chạy ứng dụng từ source: máy chưa có Yarn/Corepack hoặc node_modules; GitHub/TruyenSac vẫn không phân giải DNS nên chưa cài dependency, chưa kiểm tra spike HTTP. Giai đoạn 0 Bị chặn tại điều kiện công cụ/kết nối; không có nội dung truyện nào được tải. Quy tắc quyền và robots đã cập nhật theo xác nhận mới của người dùng. 
-- 2026-10-22 — Sau khi người dùng cho phép cài Yarn, thử lại GitHub, npm registry và TruyenSac nhưng DNS vẫn ENOTFOUND. Corepack có sẵn nhưng không thể tải Yarn; chưa cài dependency/chạy app. Giai đoạn 0 tiếp tục Bị chặn, chưa tải truyện.
-- 2026-10-22 — Retry: GitHub, npm registry và TruyenSac vẫn lỗi DNS (`Could not resolve host` / `ENOTFOUND`). Yarn và dependency chưa cài; Giai đoạn 0 giữ trạng thái Bị chặn.
