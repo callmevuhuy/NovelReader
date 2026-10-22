@@ -240,6 +240,22 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
     }
   };
 
+  handleImportToLibrary = async (bookId: string) => {
+    if (!isElectron || !window.electronAPI) return;
+    toast.loading('Importing EPUB into Library...', { id: 'import_lib' });
+    try {
+      const res = await window.electronAPI.invoke('novel-import-to-library', bookId);
+      if (res && res.success) {
+        toast.success(`"${res.data.bookRecord.name}" added to Library!`, { id: 'import_lib' });
+        this.loadSavedNovels();
+      } else {
+        toast.error(`Import failed: ${res.error}`, { id: 'import_lib' });
+      }
+    } catch (err: any) {
+      toast.error(`Error: ${err.message}`, { id: 'import_lib' });
+    }
+  };
+
   render() {
     const { activeTab, inputUrl, isInspecting, inspectResult, startChapter, endChapter, requestDelay, jobState, savedNovels, viewingChapterContent } = this.state;
     const isCollapsed = this.props.isCollapsed;
@@ -489,6 +505,13 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                       onClick={() => this.handleExportEpub(novel.bookId)}
                     >
                       Export EPUB
+                    </button>
+                    <button
+                      className="importer-btn-secondary"
+                      style={{ background: '#52c41a', color: '#fff', borderColor: '#52c41a' }}
+                      onClick={() => this.handleImportToLibrary(novel.bookId)}
+                    >
+                      Add to Library
                     </button>
                     <button
                       className="importer-btn-primary"

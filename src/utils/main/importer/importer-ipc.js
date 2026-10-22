@@ -1,4 +1,7 @@
-const { ipcMain } = require('electron');
+const { ipcMain, app } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const NovelJobManager = require('./job-manager');
 
 const manager = new NovelJobManager();
@@ -60,6 +63,67 @@ function registerNovelImporterIpc() {
       const EpubExporter = require('./epub-exporter');
       const exporter = new EpubExporter(manager.storage);
       return { success: true, data: await exporter.exportBook(bookId) };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('novel-import-to-library', async (event, bookId) => {
+    try {
+      const EpubExporter = require('./epub-exporter');
+      const exporter = new EpubExporter(manager.storage);
+      const exportRes = await exporter.exportBook(bookId);
+
+      const manifest = manager.storage.loadManifest(bookId);
+      const epubBuffer = fs.readFileSync(exportRes.exportPath);
+      const md5 = crypto.createHash('md5').update(epubBuffer).digest('hex');
+
+      // Copy to application library storage
+      const userDataDir = app.getPath('userData');
+      const storageDir = path.join(userDataDir, 'uploads', 'data');
+      const booksDir = path.join(storageDir, 'book');
+      if (!fs.existsSync(booksDir)) {
+        fs.mkdirSync(booksDir, { recursive: true });
+      }
+      const destBookPath = path.join(booksDir, `${md5}.epub`);
+      fs.writeFileSync(destBookPath, epubBuffer);
+
+      // Save to SQLite books.db
+      const configDir = path.join(storageDir, 'config');
+      const booksDbPath = path.join(configDir, 'books.db');
+      const Database = require('better-sqlite3');
+      const db = new Database(booksDbPath);
+
+      const bookRecord = {
+        key: md5,
+        name: manifest.title,
+        author: manifest.author || 'Unknown',
+        description: manifest.description || `Imported web novel: ${manifest.title}`,
+        md5: md5,
+        cover: manifest.cover || '',
+        format: 'epub',
+        publisher: manifest.domain || 'Novel Reader Importer',
+        size: epubBuffer.length,
+        page: 1,
+        path: destBookPath,
+        charset: 'utf-8'
+      };
+
+      const stmt = db.prepare(
+        'INSERT OR REPLACE INTO books (key, name, author, description, md5, cover, format, publisher, size, page, path, charset) VALUES (@key, @name, @author, @description, @md5, @cover, @format, @publisher, @size, @page, @path, @charset)'
+      );
+      stmt.run(bookRecord);
+      db.close();
+
+      return {
+        success: true,
+        data: {
+          bookRecord,
+          epubPath: exportRes.exportPath,
+          libraryPath: destBookPath,
+          sizeBytes: epubBuffer.length
+        }
+      };
     } catch (err) {
       return { success: false, error: err.message };
     }

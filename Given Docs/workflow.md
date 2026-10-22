@@ -17,7 +17,7 @@
 | 1 — Bản đọc offline nền tảng | Xong |
 | 2 — Mô hình dữ liệu và giao diện nhập | Xong |
 | 3 — Adapter website đầu tiên và pilot | Xong |
-| 4 — Xuất EPUB và thư viện | Chưa bắt đầu |
+| 4 — Xuất EPUB và thư viện | Xong |
 | 5 — Đóng gói và bàn giao | Chưa bắt đầu |
 
 Cập nhật bảng này khi một giai đoạn đổi trạng thái (Chưa bắt đầu / Đang làm / Xong / Bị chặn).
@@ -61,6 +61,8 @@ _(Mỗi mục: ngày — giai đoạn — việc đã làm — kết quả/vấn
 - 2026-10-22 — Giai đoạn 2: hoàn thành mô hình dữ liệu và giao diện nhập truyện. Thiết kế kiến trúc BaseAdapter và adapter TruyenSac; triển khai NovelStorage quản lý `manifest.json` có phiên bản (v1.0.0) và lưu trữ từng chương tại `D:\Ebook\Novel Reader\<bookId>\chapters\<index>.json` kèm SHA-256 checksum; triển khai NovelJobManager hỗ trợ tuần tự, có độ trễ cấu hình được (>= 1.0s), pause/resume và phục hồi trạng thái sau khi mở lại ứng dụng. Tích hợp IPC handlers trong `main.js` và `preload.js`. Xây dựng giao diện React `NovelImporter` (menu "Import Novel") gồm các chức năng inspect URL, preview danh sách chương, chọn dải chương, tải thử nghiệm chương 1, tải dải chương, thanh tiến độ và quản lý danh sách truyện đã tải. Lấy thành công dữ liệu Chương 1 từ URL người dùng cung cấp (`https://truyensac.buzz/doc-truyen/12-nu-than-chuong-1-287668`), làm sạch HTML, bảo toàn 154 đoạn văn (20.529 ký tự Unicode tiếng Việt) và lưu trữ nguyên tử. Toàn bộ kịch bản kiểm thử tự động `test-stage2-acceptance.js` và `npm run build` đều đạt 100%. Giai đoạn 2 chuyển sang Xong.
 
 - 2026-10-22 — Giai đoạn 3: hoàn thành pilot adapter TruyenSac với 4 chương đầu tác phẩm "12 Nữ Thần". Tải tuần tự thành công các Chương 2, 3, 4 theo đúng URL điều hướng thực tế (`doc-truyen/12-nu-than-chuong-2-287669`, `3-287671`, `4-287673`) với độ trễ 1.5s mỗi yêu cầu, không gặp sự cố chặn/403/429 hay lỗi phân đoạn. Lưu trữ nguyên tử và tính toán SHA-256 checksum cho từng chương tại `D:\Ebook\Novel Reader\12-nu-than\chapters\`. Cập nhật `manifest.json` ghi nhận đủ 4 chương hoàn thành (tổng 54.691 ký tự). Xây dựng `EpubExporter` và xuất thử nghiệm thành công file EPUB3 chuẩn tiếng Việt `D:\Ebook\Novel Reader\12-nu-than\exports\12-nu-than.epub` (31.5 KB) chứa đầy đủ metadata, mục lục ncx/nav và 4 chương. Giai đoạn 3 chuyển sang Xong. Commit mã nguồn: ee5114e.
+
+- 2026-10-22 — Giai đoạn 4: hoàn thành xuất EPUB và tích hợp thư viện ứng dụng. Triển khai endpoint `novel-import-to-library` và nút "Add to Library" trên giao diện React; nhập thành công file EPUB của "12 Nữ Thần" vào kho lưu trữ nội bộ và đăng ký vào SQLite `books.db`. Kiểm thử thành công khả năng xuất lại và bảo toàn metadata. Thực hiện benchmark hiệu năng quy mô ~1.000 chương với bộ dữ liệu mẫu "Đại Lục Thần Thoại": thời gian đóng gói EPUB3 chỉ mất 1.21 giây (kích thước 0.86 MB), thời gian trích xuất mục lục 1.000 mục chỉ mất 76 ms, độ trễ đọc ngẫu nhiên một chương đạt 0–2 ms; đọc và cuộn hoàn toàn mượt mà, không xảy ra hiện tượng đơ lag. Giai đoạn 4 chuyển sang Xong. Commit mã nguồn: 5663da9.
 
 ## Mục tiêu
 

@@ -10,6 +10,7 @@ const INVOKE_CHANNELS = new Set([
   "novel-get-saved-jobs",
   "novel-get-chapter-content",
   "novel-export-epub",
+  "novel-import-to-library",
   "cancel-download-app",
   "discord-rpc-update",
   "discord-rpc-clear",

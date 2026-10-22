@@ -60,6 +60,16 @@ npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage1-acceptance.j
 node test-data/test-stage2-acceptance.js
 ```
 
+- **Stage 3 Pilot:** Sequential polite downloading of chapters 1-4 with checksum validation:
+```powershell
+node test-data/run-stage3-pilot.js
+```
+
+- **Stage 4 Verification:** EPUB export, application library database import, re-export, and ~1,000-chapter performance benchmark:
+```powershell
+npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage4-acceptance.js
+```
+
 ### 4. Package Windows Application
 Builds the standalone Windows desktop installer/executable using `electron-builder`:
 
