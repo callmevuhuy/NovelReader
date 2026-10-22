@@ -456,29 +456,27 @@ class GenericNovelAdapter extends BaseAdapter {
       throw new Error(`Unable to find chapter text content container on ${url}`);
     }
 
-    // Extract cleanly formatted paragraphs
-    const paragraphs = [];
-    const pElements = Array.from(contentEl.querySelectorAll('p'));
+    // Extract cleanly formatted paragraphs without losing raw text nodes or text kicked out of broken tags
+    const clone = contentEl.cloneNode(true);
+    clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    clone.querySelectorAll('p, div, center, blockquote, h1, h2, h3, h4, h5, h6, section, article').forEach(el => {
+      el.prepend('\n');
+      el.append('\n');
+    });
 
-    if (pElements.length > 0) {
-      for (const p of pElements) {
-        const text = this.cleanText(p.textContent);
-        if (text && text.length > 0) {
-          paragraphs.push(text);
-        }
+    const rawText = clone.textContent;
+    const rawParagraphs = rawText.split('\n')
+      .map(p => this.cleanText(p))
+      .filter(p => p.length > 0);
+
+    const paragraphs = [];
+    for (let i = 0; i < rawParagraphs.length; i++) {
+      const p = rawParagraphs[i];
+      // Omit standalone repeated chapter header if it sits at the very beginning
+      if (i === 0 && /^(phần|chương|chapter|hồi|chap)\s*\d+$/i.test(p)) {
+        continue;
       }
-    } else {
-      const rawText = contentEl.innerHTML
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/<\/p>/gi, '\n')
-        .replace(/<[^>]+>/g, '');
-      const lines = rawText.split('\n');
-      for (const line of lines) {
-        const clean = this.cleanText(line);
-        if (clean.length > 0) {
-          paragraphs.push(clean);
-        }
-      }
+      paragraphs.push(p);
     }
 
     const contentHtml = paragraphs.map(p => `<p>${p}</p>`).join('\n');
