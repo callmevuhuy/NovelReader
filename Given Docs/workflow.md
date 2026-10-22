@@ -180,6 +180,17 @@ Người dùng chưa chốt URL để thử chức năng. TruyenSac từng đư�
 - Ghi rõ giấy phép (AGPL-3.0), nguồn mã nền tảng, giới hạn adapter và trách nhiệm quyền nội dung.
 - Chỉ mở rộng website mới theo từng adapter, mỗi adapter có bộ kiểm thử fixture hợp pháp và quy trình rà soát thay đổi HTML.
 
+### Giai đoạn Mở rộng — Universal Web Novel Adapter & Điều khiển Thu phóng (Zoom UI)
+
+1. **Điều khiển thu phóng trực tiếp (Quick Zoom & Font Size Control):**
+   - Người dùng yêu cầu bổ sung công cụ điều chỉnh cỡ chữ/thu phóng nhanh trong khi đọc sách (hỗ trợ phím tắt `Ctrl + Lăn chuột`, `Ctrl + "+" / "-" / "0"` và thanh công cụ nổi hiển thị trực tiếp `A-`, `17px`, `A+` cho EPUB/TXT hoặc `-`, `100%`, `+` cho PDF).
+   - Đã triển khai hoàn tất tại thanh tiêu đề và màn hình đọc, không xung đột giao diện, hỗ trợ mọi định dạng sách.
+2. **Bộ trích xuất truyện đa nguồn phổ quát (Universal Web Novel Adapter):**
+   - Mở rộng hệ sinh thái nhập truyện từ đơn nguồn (TruyenSac) sang kiến trúc đa nguồn phổ quát (`GenericNovelAdapter` tại `src/utils/main/importer/adapters/generic.js`).
+   - Tự động nhận diện cấu trúc WordPress Madara (truyencogiaothaox.net,... qua endpoint AJAX `POST <storyUrl>ajax/chapters/`), các bộ chọn mục lục DOM chuẩn, và cơ chế phát hiện liên kết chương tiếp theo (`rel="next"`).
+   - Kiểm thử thực tế trên 2 chương đầu tác phẩm "Mẹ Tôi Là Giáo Viên Dạy Văn" (`https://truyencogiaothaox.net/truyen/me-toi-la-giao-vien-day-van/`), lưu trữ nguyên tử vào `D:\Ebook\Novel Reader\me-toi-la-giao-vien-day-van\` và xuất file EPUB3 thành công 100%.
+   - Sẵn sàng toàn diện cho việc phát hành và push lên GitHub.
+
 ## Dữ liệu lưu đề xuất
 
 Dữ liệu nằm trong `D:\Ebook\Novel Reader\` (đường dẫn mặc định, đổi được trong cài đặt). Mỗi truyện có một thư mục riêng:

@@ -1,11 +1,13 @@
 const NovelStorage = require('./novel-storage');
 const TruyenSacAdapter = require('./adapters/truyensac');
+const GenericNovelAdapter = require('./adapters/generic');
 
 class NovelJobManager {
   constructor() {
     this.storage = new NovelStorage();
     this.adapters = [
       new TruyenSacAdapter(),
+      new GenericNovelAdapter(),
     ];
     this.activeJobs = new Map(); // bookId -> { status, shouldPause, progress, currentChapter }
   }
@@ -22,7 +24,7 @@ class NovelJobManager {
   async inspectNovel(url) {
     const adapter = this.getAdapter(url);
     if (!adapter) {
-      throw new Error(`No adapter found for URL: ${url}. Currently supported: TruyenSac.`);
+      throw new Error(`No adapter found for URL: ${url}. Supported: TruyenSac, WordPress Madara, and generic novel sites.`);
     }
 
     const info = await adapter.inspectNovel(url);
@@ -151,8 +153,9 @@ class NovelJobManager {
         for (const item of chaptersToDownload) {
           if (jobState.shouldPause) {
             jobState.status = 'paused';
-            manifest.status = 'paused';
-            this.storage.saveManifest(bookId, manifest);
+            const pauseManifest = this.storage.loadManifest(bookId) || manifest;
+            pauseManifest.status = 'paused';
+            this.storage.saveManifest(bookId, pauseManifest);
             return;
           }
 
@@ -172,6 +175,15 @@ class NovelJobManager {
               paragraphCount: fetched.paragraphCount,
               contentHtml: fetched.contentHtml,
             });
+
+            // Update in-memory manifest state as well
+            const chapIdx = manifest.chapters.findIndex(c => c.index === item.index);
+            if (chapIdx !== -1) {
+              manifest.chapters[chapIdx].status = 'completed';
+              manifest.chapters[chapIdx].title = fetched.title || item.title;
+              manifest.chapters[chapIdx].charCount = fetched.charCount || 0;
+            }
+            manifest.totalDownloaded = manifest.chapters.filter(c => c.status === 'completed').length;
 
             jobState.completed += 1;
           } catch (err) {
@@ -200,13 +212,15 @@ class NovelJobManager {
         }
 
         jobState.status = 'completed';
-        manifest.status = 'completed';
-        this.storage.saveManifest(bookId, manifest);
+        const finalManifest = this.storage.loadManifest(bookId) || manifest;
+        finalManifest.status = 'completed';
+        this.storage.saveManifest(bookId, finalManifest);
       } catch (fatalErr) {
         jobState.status = 'error';
         jobState.error = fatalErr.message;
-        manifest.status = 'error';
-        this.storage.saveManifest(bookId, manifest);
+        const errManifest = this.storage.loadManifest(bookId) || manifest;
+        errManifest.status = 'error';
+        this.storage.saveManifest(bookId, errManifest);
       }
     })();
 

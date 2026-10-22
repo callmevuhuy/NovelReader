@@ -299,7 +299,7 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                 <input
                   type="text"
                   className="importer-input"
-                  placeholder="https://truyensac.buzz/doc-truyen/12-nu-than-chuong-1-287668"
+                  placeholder="e.g. https://truyencogiaothaox.net/truyen/... or https://truyensac.buzz/..."
                   value={inputUrl}
                   onChange={(e) => this.setState({ inputUrl: e.target.value })}
                   onKeyDown={(e) => e.key === 'Enter' && this.handleInspect()}
@@ -313,7 +313,7 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                 </button>
               </div>
               <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>
-                Supported source adapter: <strong>TruyenSac</strong> (sequential polite scraping with configurable delay).
+                Supported source adapters: <strong>TruyenSac, WordPress Madara, and generic web novel sites</strong> (sequential polite scraping with configurable delay).
               </div>
             </div>
 

@@ -11,11 +11,12 @@
   - **PDF** (`.pdf`) (tested with Vietnamese books ~2–6 MB)
   - **Plain Text** (`.txt`)
   - Additional formats supported: `.mobi`, `.azw3`, `.fb2`, `.cbz`, `.cbr`, etc.
-- **Reading Experience:** Table of contents navigation, continuous reading / single-page / two-page view, reading position persistence, in-book search, bookmarks, highlights, notes, and appearance customization (dark/light themes, typography, font size, line spacing).
+- **Reading Experience & Quick Zoom:** Table of contents navigation, continuous reading / single-page / two-page view, reading position persistence, in-book search, bookmarks, highlights, notes, and typography customization. Includes a persistent **Quick Zoom bar** (`A-`, current size, `A+` for text/EPUB; `-`, zoom %, `+` for PDF) and keyboard/mouse shortcuts: `Ctrl + Mouse Wheel`, `Ctrl + "+"` / `Ctrl + "="`, `Ctrl + "-"`, and `Ctrl + "0"` to reset.
 - **Streamlined UI:** Clean English-only interface, stripped of telemetry/cloud/login/AI clutter, preserving 100% full Vietnamese Unicode integrity in book contents and metadata.
-- **Web Novel Importer:**
-  - Inspect novel URLs, view metadata, and preview chapter listings.
-  - Download chapters sequentially with customizable polite delays ($\ge 1.0$s) to avoid server rate-limiting.
+- **Universal Web Novel Importer:**
+  - Multi-source adapter architecture: dedicated `TruyenSacAdapter` alongside a powerful `GenericNovelAdapter` supporting WordPress Madara themes (dynamic AJAX chapter fetching), common web novel CMSs, and standard HTML TOC structures without content encryption.
+  - Inspect novel URLs, view cover/author/description metadata, and preview chapter listings.
+  - Download chapters sequentially with customizable polite delays ($\ge 1.0$s) to respect server resources.
   - Fault-tolerant background job manager: pause/resume jobs, auto-recovery on restart, atomic file writes with SHA-256 verification.
   - Direct EPUB3 export with clean semantic formatting and single-click integration into the local Novel Reader library.
 

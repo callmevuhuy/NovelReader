@@ -1,0 +1,422 @@
+const http = require('http');
+const https = require('https');
+const { URL } = require('url');
+const { JSDOM } = require('jsdom');
+const BaseAdapter = require('../adapter-base');
+
+class GenericNovelAdapter extends BaseAdapter {
+  constructor() {
+    super('GenericNovel');
+    this.defaultHeaders = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'Accept-Language': 'vi,en-US;q=0.9,en;q=0.8',
+      'Cache-Control': 'no-cache',
+    };
+  }
+
+  /**
+   * Universal handler for HTTP/HTTPS web novel URLs
+   */
+  canHandle(url) {
+    if (!url || typeof url !== 'string') return false;
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * Flexible HTTP/HTTPS request with automatic redirect resolution and timeout handling
+   */
+  request(url, options = {}) {
+    return new Promise((resolve, reject) => {
+      try {
+        const parsed = new URL(url);
+        const protocol = parsed.protocol === 'https:' ? https : http;
+        const method = options.method || 'GET';
+        const headers = { ...this.defaultHeaders, ...(options.headers || {}) };
+
+        const req = protocol.request(parsed, {
+          method,
+          headers,
+          timeout: 20000,
+        }, (res) => {
+          if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+            let redirectUrl = res.headers.location;
+            if (!redirectUrl.startsWith('http')) {
+              redirectUrl = new URL(redirectUrl, url).href;
+            }
+            return resolve(this.request(redirectUrl, options));
+          }
+
+          if (res.statusCode === 403 || res.statusCode === 429) {
+            return reject(new Error(`Blocked by server: HTTP ${res.statusCode}. Operation stopped.`));
+          }
+
+          if (res.statusCode !== 200) {
+            return reject(new Error(`Server returned HTTP ${res.statusCode} for ${url}`));
+          }
+
+          let data = '';
+          res.on('data', chunk => data += chunk);
+          res.on('end', () => resolve(data));
+        });
+
+        req.on('error', (err) => {
+          reject(new Error(`Network request failed: ${err.message}`));
+        });
+
+        req.on('timeout', () => {
+          req.destroy();
+          reject(new Error(`Request timed out after 20s: ${url}`));
+        });
+
+        if (options.body) {
+          req.write(options.body);
+        }
+        req.end();
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  /**
+   * Identify slug and base novel TOC URL from either a chapter URL or novel overview URL
+   */
+  resolveNovelUrl(rawUrl) {
+    const parsed = new URL(rawUrl);
+    let pathname = parsed.pathname.replace(/\/+$/, '');
+    const segments = pathname.split('/').filter(Boolean);
+
+    const chapterPatterns = [
+      /^(chuong|chapter|chap|phan|hoi|c|ep|episode)[\-_]?\d+/i,
+      /^\d+$/,
+    ];
+
+    let slug = 'novel';
+    let novelPath = pathname;
+
+    if (segments.length >= 2) {
+      const lastSeg = segments[segments.length - 1];
+      const isChap = chapterPatterns.some(p => p.test(lastSeg));
+      if (isChap) {
+        segments.pop();
+        novelPath = '/' + segments.join('/');
+        slug = segments[segments.length - 1];
+      } else {
+        slug = lastSeg;
+      }
+    } else if (segments.length === 1) {
+      slug = segments[0];
+    }
+
+    const novelUrl = `${parsed.protocol}//${parsed.host}${novelPath}/`;
+    return { slug, novelUrl };
+  }
+
+  cleanText(text) {
+    if (!text) return '';
+    return text.replace(/\s+/g, ' ').replace(/[\r\n\t]+/g, ' ').trim();
+  }
+
+  /**
+   * Inspect novel from URL and return metadata & chapter list
+   */
+  async inspectNovel(url) {
+    const { slug, novelUrl } = this.resolveNovelUrl(url);
+    const html = await this.request(novelUrl);
+    const dom = new JSDOM(html, { url: novelUrl });
+    const doc = dom.window.document;
+
+    // 1. Title
+    let title = '';
+    const titleSelectors = [
+      'meta[property="og:title"]',
+      'h1.entry-title',
+      '.post-title h1',
+      '.post-title',
+      '.manga-info h1',
+      'h1',
+      'title'
+    ];
+    for (const sel of titleSelectors) {
+      const el = doc.querySelector(sel);
+      if (el) {
+        title = el.getAttribute('content') || el.textContent;
+        title = this.cleanText(title);
+        title = title.replace(/\s*[-–|]\s*(Đọc truyện|Truyện|Truyencogiaothao|Full|Webnovel|Docln).*$/i, '').trim();
+        if (title) break;
+      }
+    }
+    if (!title) title = slug;
+
+    // 2. Author
+    let author = 'Unknown';
+    const authorSelectors = [
+      '.author-content a',
+      '.author a',
+      '.manga-authors a',
+      'meta[name="author"]',
+      'a[href*="/tac-gia/"]',
+      'a[href*="/author/"]'
+    ];
+    for (const sel of authorSelectors) {
+      const el = doc.querySelector(sel);
+      if (el) {
+        author = el.getAttribute('content') || el.textContent;
+        author = this.cleanText(author);
+        if (author && !author.toLowerCase().includes('updating')) break;
+      }
+    }
+
+    // 3. Cover
+    let cover = '';
+    const coverSelectors = [
+      '.summary_image img',
+      '.tab-summary .summary_image img',
+      '.manga-about img',
+      'meta[property="og:image"]',
+      '.poster img'
+    ];
+    for (const sel of coverSelectors) {
+      const el = doc.querySelector(sel);
+      if (el) {
+        cover = el.getAttribute('data-src') || el.getAttribute('data-lazy-src') || el.getAttribute('src') || el.getAttribute('content') || '';
+        if (cover) {
+          if (!cover.startsWith('http')) {
+            cover = new URL(cover, novelUrl).href;
+          }
+          break;
+        }
+      }
+    }
+
+    // 4. Description
+    let description = '';
+    const descSelectors = [
+      '.description-summary .summary__content',
+      '.summary__content',
+      '.manga-excerpt',
+      '.entry-content',
+      'meta[property="og:description"]',
+      'meta[name="description"]'
+    ];
+    for (const sel of descSelectors) {
+      const el = doc.querySelector(sel);
+      if (el) {
+        description = el.getAttribute('content') || el.textContent;
+        description = this.cleanText(description);
+        if (description && description.length > 20) break;
+      }
+    }
+
+    // 5. Chapters discovery
+    let chapters = [];
+
+    // Strategy A: WordPress Madara AJAX chapter endpoint
+    try {
+      const ajaxUrl = novelUrl.replace(/\/+$/, '') + '/ajax/chapters/';
+      const ajaxHtml = await this.request(ajaxUrl, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+          'Referer': novelUrl
+        }
+      });
+
+      if (ajaxHtml && ajaxHtml.includes('wp-manga-chapter')) {
+        const ajaxDom = new JSDOM(ajaxHtml);
+        const chapItems = Array.from(ajaxDom.window.document.querySelectorAll('li.wp-manga-chapter a'));
+        const seen = new Set();
+        for (const a of chapItems) {
+          const href = a.getAttribute('href');
+          const chapTitle = this.cleanText(a.textContent);
+          if (href && !seen.has(href) && chapTitle) {
+            seen.add(href);
+            chapters.push({
+              title: chapTitle,
+              url: new URL(href, novelUrl).href
+            });
+          }
+        }
+        // Madara lists descending (latest chapter first), reverse to read sequentially
+        chapters.reverse();
+      }
+    } catch (e) {
+      // Not a Madara AJAX site or AJAX request failed
+    }
+
+    // Strategy B: Static in-page chapter list selectors
+    if (chapters.length === 0) {
+      const chapLinks = Array.from(doc.querySelectorAll(
+        '.listing-chapters a, .list-chapter a, #list-chapter a, .chapter-list a, .wp-manga-chapter a, ul.chapters a, .table-of-contents a'
+      ));
+
+      const seen = new Set();
+      for (const a of chapLinks) {
+        const href = a.getAttribute('href');
+        const chapTitle = this.cleanText(a.textContent);
+        if (href && !seen.has(href) && chapTitle) {
+          seen.add(href);
+          chapters.push({
+            title: chapTitle,
+            url: new URL(href, novelUrl).href
+          });
+        }
+      }
+    }
+
+    // Format indexed chapters
+    const indexedChapters = chapters.map((c, i) => {
+      const idMatch = c.url.match(/[\-_](\d+)\/?$/) || c.url.match(/\/(\d+)\/?$/);
+      return {
+        index: i + 1,
+        id: idMatch ? idMatch[1] : String(i + 1),
+        title: c.title,
+        url: c.url
+      };
+    });
+
+    return {
+      bookId: slug,
+      title,
+      author,
+      cover,
+      description,
+      totalChapters: indexedChapters.length,
+      chapters: indexedChapters
+    };
+  }
+
+  /**
+   * Fetch and sanitize a single chapter's content
+   */
+  async fetchChapter(url) {
+    const html = await this.request(url);
+    const dom = new JSDOM(html, { url });
+    const doc = dom.window.document;
+
+    // Remove noise elements
+    const removeSelectors = [
+      'script', 'style', 'iframe', 'noscript', '.ads', '.ad-box',
+      '.adsbygoogle', '.sharedaddy', '.wp-manga-nav', '.navigation'
+    ];
+    removeSelectors.forEach(sel => {
+      doc.querySelectorAll(sel).forEach(el => el.remove());
+    });
+
+    // Extract Chapter Title
+    let title = '';
+    const titleSelectors = [
+      'h1.text-center',
+      'h1.entry-title',
+      '#chapter-heading',
+      '.breadcrumb li.active',
+      'h1',
+      'h2'
+    ];
+    for (const sel of titleSelectors) {
+      const el = doc.querySelector(sel);
+      if (el) {
+        title = this.cleanText(el.textContent);
+        if (title) break;
+      }
+    }
+
+    // Extract Novel Title from breadcrumb if available
+    let novelTitle = '';
+    const breadcrumbLinks = Array.from(doc.querySelectorAll('.breadcrumb a, .breadcrumbs a'));
+    if (breadcrumbLinks.length >= 2) {
+      novelTitle = this.cleanText(breadcrumbLinks[1].textContent);
+    }
+
+    // Locate Content Container
+    const contentSelectors = [
+      '.reading-content .text-left',
+      '.reading-content',
+      '#chapter-content',
+      '.chapter-content',
+      '.entry-content_wrap',
+      '.entry-content',
+      '.user-content',
+      '#js-read__content',
+      '.prose'
+    ];
+
+    let contentEl = null;
+    for (const sel of contentSelectors) {
+      const el = doc.querySelector(sel);
+      if (el && el.textContent.trim().length > 100) {
+        contentEl = el;
+        break;
+      }
+    }
+
+    if (!contentEl) {
+      throw new Error(`Unable to find chapter text content container on ${url}`);
+    }
+
+    // Extract cleanly formatted paragraphs
+    const paragraphs = [];
+    const pElements = Array.from(contentEl.querySelectorAll('p'));
+
+    if (pElements.length > 0) {
+      for (const p of pElements) {
+        const text = this.cleanText(p.textContent);
+        if (text && text.length > 0) {
+          paragraphs.push(text);
+        }
+      }
+    } else {
+      const rawText = contentEl.innerHTML
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>/gi, '\n')
+        .replace(/<[^>]+>/g, '');
+      const lines = rawText.split('\n');
+      for (const line of lines) {
+        const clean = this.cleanText(line);
+        if (clean.length > 0) {
+          paragraphs.push(clean);
+        }
+      }
+    }
+
+    const contentHtml = paragraphs.map(p => `<p>${p}</p>`).join('\n');
+    const plainText = paragraphs.join('\n\n');
+
+    // Next chapter link detection
+    let nextChapterUrl = null;
+    const nextLinks = Array.from(doc.querySelectorAll('a[rel="next"], .next-chap, .nav-next a, a.next_page, a.btn-next, .nav-links a'));
+    for (const a of nextLinks) {
+      const text = a.textContent.toLowerCase();
+      if (a.getAttribute('rel') === 'next' || text.includes('tiếp') || text.includes('sau') || text.includes('next')) {
+        const href = a.getAttribute('href');
+        if (href && href !== '#' && !href.startsWith('javascript:')) {
+          nextChapterUrl = new URL(href, url).href;
+          break;
+        }
+      }
+    }
+
+    const idMatch = url.match(/[\-_](\d+)\/?$/) || url.match(/\/(\d+)\/?$/);
+    const chapterId = idMatch ? idMatch[1] : 'unknown';
+
+    return {
+      id: chapterId,
+      title: title || 'Chương không tên',
+      novelTitle: novelTitle || '',
+      contentHtml,
+      plainText,
+      charCount: plainText.length,
+      paragraphCount: paragraphs.length,
+      nextChapterUrl
+    };
+  }
+}
+
+module.exports = GenericNovelAdapter;
