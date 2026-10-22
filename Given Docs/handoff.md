@@ -92,3 +92,7 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
   - Nguyên nhân kỹ thuật: Trang nguồn đặt thẻ block `<center><strong>Phần 2</strong></center>` bên trong `<p>`. Theo chuẩn HTML5 parser, thẻ `<p>` bị tự động đóng ngay trước `<center>`, khiến câu văn tiếp theo (`"Sau cái ngày hôm đó, tôi cứ né mặt mẹ, 2 mẹ con không nói chuyện với nhau câu nào. Tôi thỉnh thoảng thấy mẹ cứ liếc nhìn tôi có vẻ có ý định gì đó."`) trở thành raw text node trực tiếp trong container thay vì nằm trong `<p>`. Việc chỉ dùng `querySelectorAll('p')` đã bỏ sót các text node này.
   - Giải pháp: Nâng cấp thuật toán bóc tách trong `GenericNovelAdapter` (`src/utils/main/importer/adapters/generic.js`): clone container, chuẩn hóa `<br>` và các thẻ khối (`p, div, center, blockquote, h1-h6`) thành ngắt dòng `\n`, sau đó trích xuất toàn bộ text stream. Tự động loại bỏ tiêu đề chương lặp lại ở đầu văn bản.
   - Đã kiểm thử thực tế: Chương 2 lấy đủ toàn bộ 39 đoạn văn (đoạn 0 chứa chính xác câu văn bị mất), Chương 1 vẫn giữ trọn vẹn 31 đoạn văn; đã ghi đè cập nhật vào `D:\Ebook\Novel Reader\me-toi-la-giao-vien-day-van\chapters\0002.json` và xuất lại EPUB; đã biên dịch React và đóng gói cập nhật bộ cài Windows.
+- 2026-10-22 — Thực hiện push mã nguồn đầu tiên lên GitHub repository: `https://github.com/callmevuhuy/BookReader`:
+  - Thêm remote `origin https://github.com/callmevuhuy/BookReader.git`.
+  - Đẩy toàn bộ lịch sử commit hoàn chỉnh của dự án lên cả 2 nhánh `main` và `master`.
+  - Đồng bộ thành công 100% lên GitHub.
