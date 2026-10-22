@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+release/
+out/
+test-data/
+Koodo Reader/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
