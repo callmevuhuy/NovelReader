@@ -215,9 +215,6 @@ class PopupOption extends React.Component<PopupOptionProps> {
       case "highlight":
         this.handleDigest();
         break;
-      case "translation":
-        this.handleTrans();
-        break;
       case "copy":
         this.handleCopy();
         break;
@@ -236,21 +233,13 @@ class PopupOption extends React.Component<PopupOptionProps> {
       case "speech-start":
         this.handleReadFromHere();
         break;
-      case "assistant":
-        this.handleAssistant();
-        break;
       default:
         break;
     }
   };
 
   render() {
-    const popupOptionKeys = getEnabledPopupOptionKeys().filter((item) => {
-      return !(
-        item === "assistant" &&
-        ConfigService.getReaderConfig("isDisableAI") === "yes"
-      );
-    });
+    const popupOptionKeys = getEnabledPopupOptionKeys();
     return (
       <div className="menu-list">
         <Tooltip id="option-tooltip" style={{ zIndex: 25 }} />

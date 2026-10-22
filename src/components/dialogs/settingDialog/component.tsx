@@ -3,14 +3,11 @@ import "./settingDialog.css";
 import { SettingInfoProps, SettingInfoState } from "./interface";
 import { Trans } from "react-i18next";
 import GeneralSetting from "../../../containers/settings/generalSetting";
-import SyncSetting from "../../../containers/settings/syncSetting";
-import AccountSetting from "../../../containers/settings/accountSetting";
 import PluginSetting from "../../../containers/settings/pluginSetting";
 import ReadingSetting from "../../../containers/settings/readingSetting";
 import AppearanceSetting from "../../../containers/settings/appearanceSetting";
 import AboutSetting from "../../../containers/settings/aboutSetting";
 import DataSetting from "../../../containers/settings/dataSetting";
-import AISetting from "../../../containers/settings/aiSetting";
 import BackgroundSetting from "../../../containers/settings/backgroundSetting";
 import FontSetting from "../../../containers/settings/fontSetting";
 import ChapterSetting from "../../../containers/settings/chapterSetting";
@@ -112,7 +109,6 @@ class SettingDialog extends React.Component<
 
           {/* 第一组 */}
           <div className="setting-dialog-sidebar-group">
-            {this.renderSidebarItem("account", "icon-user", "Account", "18px")}
             {this.renderSidebarItem("general", "icon-setting", "General", "")}
             {this.renderSidebarItem("data", "icon-archive", "Data", "15px")}
             {this.renderSidebarItem(
@@ -133,8 +129,6 @@ class SettingDialog extends React.Component<
               "Appearance",
               "20px"
             )}
-
-            {this.renderSidebarItem("sync", "icon-sync", "Sync and backup", "")}
             {this.renderSidebarItem(
               "more",
               "icon-more",
@@ -149,12 +143,6 @@ class SettingDialog extends React.Component<
           {/* 第二组 */}
           <div className="setting-dialog-sidebar-group">
             {this.renderSidebarItem("plugins", "icon-internet", "Plugins", "")}
-            {this.renderSidebarItem(
-              "ai",
-              "icon-idea-line",
-              "AI service",
-              "18px"
-            )}
             {this.renderSidebarItem(
               "background",
               "icon-image",
@@ -214,16 +202,10 @@ class SettingDialog extends React.Component<
               <ShortcutSetting />
             ) : this.props.settingMode === "appearance" ? (
               <AppearanceSetting />
-            ) : this.props.settingMode === "sync" ? (
-              <SyncSetting />
-            ) : this.props.settingMode === "account" ? (
-              <AccountSetting />
             ) : this.props.settingMode === "data" ? (
               <DataSetting />
             ) : this.props.settingMode === "about" ? (
               <AboutSetting />
-            ) : this.props.settingMode === "ai" ? (
-              <AISetting />
             ) : this.props.settingMode === "background" ? (
               <BackgroundSetting />
             ) : this.props.settingMode === "font" ? (

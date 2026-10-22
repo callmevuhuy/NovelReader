@@ -1,245 +1,78 @@
-<div align="left">
+# Novel Reader
 
-[简体中文](./README_cn.md) | [हिंदी](./README_hi.md)
-|[Português](./README_pt.md) | [Indonesian](./README_id.md) | English | [Türkçe](./README_tr.md)
+Novel Reader is an offline desktop ebook reader and web novel importer for Windows, based on [Koodo Reader](https://github.com/koodo-reader/koodo-reader) (v2.4.6) under the GNU AGPL-3.0 license.
 
-</div>
+## Core Features
 
-<div align="center" >
-  <img src="https://dl.koodoreader.com/screenshots/logo.png" width="96px" height="96px"/>
-</div>
+- **Offline Reading Platform:** Full support for standard ebook formats:
+  - **EPUB** (`.epub`)
+  - **PDF** (`.pdf`) (tested with Vietnamese books ~2–6 MB)
+  - **Plain Text** (`.txt`)
+  - Additional formats supported by the underlying engine: `.mobi`, `.azw3`, etc.
+- **Reading Experience:** Table of contents, continuous reading, reading position persistence, in-book search, bookmarks, highlights, notes, and custom appearance settings (themes, fonts, font size, line spacing).
+- **Streamlined UI:** English-only interface, removed online sync/login/cloud/premium dependencies, full Unicode support for Vietnamese book content.
+- **Web Novel Importer (Upcoming Stages):** Download web novel chapters sequentially with preview, resume, rate limiting, and export directly to offline EPUB.
 
-<h1 align="center">
-  Koodo Reader
-</h1>
+---
 
-<h3 align="center">
-  A cross-platform ebook reader
-</h3>
-<div align="center">
+## Workspace Setup
 
-[Download](https://koodoreader.com/en) | [Preview](https://web.koodoreader.com) | [Roadmap](https://koodoreader.com/en/roadmap) | [Document](https://koodoreader.com/en/document) | [Plugins](https://koodoreader.com/en/plugin)
+Because the project path on Windows may contain spaces, **drive `X:` must be used for all command executions**:
 
-</div>
+```powershell
+# Map project root to virtual drive X: (run once per Windows session / restart)
+subst X: "D:\VSCode\Project\For Fun\Novel Libary"
 
-## Preview
-
-<div align="center">
-  <br/>
-  <br/>
-  <img src="https://dl.koodoreader.com/screenshots/7.png" width="800px">
-  <br/>
-  <br/>
-  <img src="https://dl.koodoreader.com/screenshots/8.png" width="800px">
-  <br/>
-  <br/>
-</div>
-
-## Features
-
-- Format support:
-  - EPUB (**.epub**)
-  - PDF (**.pdf**)
-  - DRM-free Mobipocket (**.mobi**) and Kindle (**.azw3**, **.azw**)
-  - Plain-text (**.txt**)
-  - FictionBook (**.fb2**)
-  - Comic book archive (**.cbr**, **.cbz**, **.cbt**, **.cb7**)
-  - Rich text (**.md**, **.docx**)
-  - HyperText (**.html**, **.xml**, **.xhtml**, **.mhtml**, **.htm**)
-- Platform support: **Windows**, **macOS**, **Linux**, **Android**, **iOS** and **Web**
-- Sync and backup your data with **OneDrive**, **Google Drive**, **Dropbox**, **iCloud**, **MEGA**, **pCloud**, **Yandex Disk**, **Box**, **FTP**, **SFTP**, **WebDAV**, **SMB**, or **Object Storage**
-- Easily import books from **OneDrive**, **Google Drive**, **MEGA**, **Yandex Disk**, **Box**, **FTP**, **SFTP**, **WebDAV**, **SMB**, or **Object Storage**
-- Use your custom AI model to power AI Translation, AI Dictionary, AI Summarization, and AI Encyclopedia
-- Sync reading progress with **KOReader**
-- Sync notes and highlights to **Readwise**, **Notion**, **Obsidian**, **Joplin**, and more
-- Support local MDX dictionary lookup
-- Automatically sync words to **Anki** and **Eudic**
-- Protect your library with password, PIN, Windows Hello, Touch ID, and more
-- One-click export of all books
-- One-click export of notes and highlights, supporting **CSV**, **Markdown**, **HTML**, **TXT**, and **PDF**
-- Privacy-first design: no tracking services, and no proactive uploading of your reading data or personal information
-- Support **OPDS** protocol and share your library as an **OPDS** feed
-- Support browser extension to save anything on the web to your library
-- Built-in 50+ plugins for translation, dictionaries, and text-to-speech, with support for custom plugins
-- Support vertical layout book
-- Support reading statistics
-- Built-in **Paddle** and **Tesseract** OCR engines
-- Support library snapshots and version control
-- Single-column, two-column or continuous scrolling layouts
-- Text-to-speech, translation, dictionary, touch screen support, and batch import
-- Add bookmarks, notes, and highlights to your books
-- Adjust font size, font family, line-spacing, paragraph spacing, background color, text color, margins, and brightness
-- Night mode and theme color
-- Text highlighting, underline, boldness, italics, and shadow
-
-## Installation
-
-### Desktop version: [Download](https://koodoreader.com/en/download)
-
-### Web version：[Visit](https://web.koodoreader.com)
-
-### Android version：[Download](https://koodoreader.com/en/download)
-
-### iOS version：[Download](https://koodoreader.com/en/download)
-
-### Browser extension：[Download](https://www.koodoreader.com/en/use-extension)
-
-### Install with Scoop:
-
-```shell
-scoop bucket add extras
-scoop install extras/koodo-reader
+# Navigate to X:
+Set-Location X:\
 ```
 
-### Install with Winget:
+---
 
-```shell
-winget install AppByTroye.KoodoReader
+## Commands
+
+All commands should be executed from `X:\`:
+
+### 1. Development Mode
+Runs the React frontend development server and launches Electron with an isolated development profile (`test-data/dev-user-data`):
+
+```powershell
+npm run dev
 ```
 
-### Install with Flathub:
+### 2. Build Production Web Assets
+Compiles optimized production React bundles into `build/`:
 
-```shell
-flatpak install flathub io.github.troyeguo.koodo-reader
+```powershell
+npm run build
 ```
 
-### Install with Snap Store:
+### 3. Verify Offline Reader & Acceptance Tests
+Runs the Stage 1 automated verification test suite checking SQLite database storage, Vietnamese Unicode search, reading location persistence, and sample PDF/EPUB/TXT imports:
 
-```shell
-sudo snap install koodo-reader
+```powershell
+npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage1-acceptance.js
 ```
 
-### Install with Homebrew:
+### 4. Package Windows Application
+Builds the standalone Windows desktop installer/executable using `electron-builder`:
 
-```shell
-brew install --cask koodo-reader
+```powershell
+npm run release
 ```
 
-### Install with Docker:
+---
 
-[Installation Guide](https://koodoreader.com/en/deploy-docker)
+## Directory Structure
 
-## Screenshot
+- `src/` — React frontend source code (components, containers, reader engine).
+- `main.js` — Electron main process.
+- `test-data/` — Isolated development user data profile, test scripts, and test book copies.
+- `Given Docs/` — Project specifications, workflow tracker (`workflow.md`), handoff state (`handoff.md`), permissions (`PERMISSION.md`), and upstream records (`UPSTREAM.md`).
+- `D:\Ebook\Novel Reader\` — Default external destination directory for app-generated novel downloads and exported EPUBs.
 
-<div align="center">
-  <b>Book list</b>
-  <br/>
-  <br/>
-  <kbd><img src="https://dl.koodoreader.com/screenshots/1.png" width="800px"></kbd>
-  <br/>
-  <br/>
-  <b>Book display</b>
-  <br/>
-  <br/>
-  <kbd><img src="https://dl.koodoreader.com/screenshots/5.png" width="800px"></kbd>
-  <br/>
-  <br/>
-  <b>List mode</b>
-  <br/>
-  <br/>
-  <kbd><img src="https://dl.koodoreader.com/screenshots/2.png" width="800px"></kbd>
-  <br/>
-  <br/>
-  <b>Cover mode</b>
-  <br/>
-  <br/>
-  <kbd><img src="https://dl.koodoreader.com/screenshots/3.png" width="800px"></kbd>
-  <br/>
-  <br/>
-  <b>Reader menu</b>
-  <br/>
-  <br/>
-  <kbd><img src="https://dl.koodoreader.com/screenshots/6.png" width="800px"></kbd>
-  <br/>
-  <br/>
-  <b>Dark mode</b>
-  <br/>
-  <br/>
-  <kbd><img src="https://dl.koodoreader.com/screenshots/4.png" width="800px"></kbd>
-  <br/>
-</div>
+---
 
-## Develop
+## License
 
-Make sure that you have installed yarn and git
-
-1. Download the repo
-
-   ```
-   git clone https://github.com/koodo-reader/koodo-reader.git
-   ```
-
-2. Enter desktop mode
-
-   ```
-   yarn
-   yarn dev
-   ```
-
-3. Enter web mode
-
-   ```
-   yarn
-   yarn start
-   ```
-
-## Translation
-
-### Edit current language
-
-1. Select your target language from the following list.
-
-2. Click the view button to examine the source file. The untranslated terms are listed at the bottom of each file.
-
-3. Translate the terms to your target language based on the given English reference
-
-4. Submit the translation file or just translation snippets based on the amount of your translation to [this link](https://github.com/koodo-reader/koodo-reader/issues/new?assignees=&labels=submit+translation&projects=&template=submit_translation.yml). Pull request is also welcomed.
-
-| Language(A-Z)   | Code  | View                                    |
-| --------------- | ----- | --------------------------------------- |
-| Amharic         | am    | [View](./src/assets/locales/am.json)    |
-| Arabic          | ar    | [View](./src/assets/locales/ar.json)    |
-| Armenian        | hy    | [View](./src/assets/locales/hy.json)    |
-| Bengali         | bn    | [View](./src/assets/locales/bn.json)    |
-| Bulgarian       | bg    | [View](./src/assets/locales/bg.json)    |
-| Chinese (CN)    | zh-CN | [View](./src/assets/locales/zh-CN.json) |
-| Chinese (MO)    | zh-MO | [View](./src/assets/locales/zh-MO.json) |
-| Chinese (TW)    | zh-TW | [View](./src/assets/locales/zh-TW.json) |
-| Czech           | cs    | [View](./src/assets/locales/cs.json)    |
-| Danish          | da    | [View](./src/assets/locales/da.json)    |
-| Dutch           | nl    | [View](./src/assets/locales/nl.json)    |
-| English         | en    | [View](./src/assets/locales/en.json)    |
-| Finnish         | fi    | [View](./src/assets/locales/fi.json)    |
-| French          | fr    | [View](./src/assets/locales/fr.json)    |
-| German          | de    | [View](./src/assets/locales/de.json)    |
-| Greek           | el    | [View](./src/assets/locales/el.json)    |
-| Hindi           | hi    | [View](./src/assets/locales/hi.json)    |
-| Hungarian       | hu    | [View](./src/assets/locales/hu.json)    |
-| Indonesian      | id    | [View](./src/assets/locales/id.json)    |
-| Interlingue     | ie    | [View](./src/assets/locales/ie.json)    |
-| Irish           | ga    | [View](./src/assets/locales/ga.json)    |
-| Italian         | it    | [View](./src/assets/locales/it.json)    |
-| Japanese        | ja    | [View](./src/assets/locales/ja.json)    |
-| Korean          | ko    | [View](./src/assets/locales/ko.json)    |
-| Persian         | fa    | [View](./src/assets/locales/fa.json)    |
-| Polish          | pl    | [View](./src/assets/locales/pl.json)    |
-| Portuguese      | pt    | [View](./src/assets/locales/pt.json)    |
-| Portuguese (BR) | pt-BR | [View](./src/assets/locales/pt-BR.json) |
-| Romanian        | ro    | [View](./src/assets/locales/ro.json)    |
-| Russian         | ru    | [View](./src/assets/locales/ru.json)    |
-| Slovenian       | sl    | [View](./src/assets/locales/sl.json)    |
-| Spanish         | es    | [View](./src/assets/locales/es.json)    |
-| Swedish         | sv    | [View](./src/assets/locales/sv.json)    |
-| Tamil           | ta    | [View](./src/assets/locales/ta.json)    |
-| Thai            | th    | [View](./src/assets/locales/th.json)    |
-| Tagalog         | tl    | [View](./src/assets/locales/tl.json)    |
-| Tibetan         | bo    | [View](./src/assets/locales/bo.json)    |
-| Turkish         | tr    | [View](./src/assets/locales/tr.json)    |
-| Ukrainian       | uk    | [View](./src/assets/locales/uk.json)    |
-| Vietnamese      | vi    | [View](./src/assets/locales/vi.json)    |
-
-### Add new language
-
-1. If you can't find your target language from the above list, download the English source file from [this link](./src/assets/locales/en.json).
-
-2. When you're finished translating, submit the source file to [this link](https://github.com/koodo-reader/koodo-reader/issues/new?assignees=&labels=submit+translation&projects=&template=submit_translation.yml). Pull requests are also welcome.
+Novel Reader is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0), inheriting from Koodo Reader created by Troye.

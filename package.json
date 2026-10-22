@@ -1,11 +1,11 @@
 {
-  "name": "koodo-reader",
+  "name": "novel-reader",
   "main": "main.js",
   "version": "2.4.6",
-  "description": "Koodo Reader is a cross-platform ebook reader",
+  "description": "Novel Reader is an offline ebook reader and web novel importer",
   "author": {
-    "name": "App by Troye",
-    "email": "feedback@koodoreader.com"
+    "name": "Novel Reader Team",
+    "email": "agent@localhost"
   },
   "engines": {
     "node": ">=22.12.0",
@@ -120,9 +120,9 @@
   },
   "homepage": "./",
   "build": {
-    "appId": "xyz.960960.koodo",
-    "productName": "Koodo Reader",
-    "copyright": "Copyright (c) 2020-2025 ${author}",
+    "appId": "com.novelreader.app",
+    "productName": "Novel Reader",
+    "copyright": "Copyright (c) 2026 Novel Reader Contributors, based on Koodo Reader by Troye (AGPL-3.0)",
     "files": [
       "build/**/*",
       "node_modules/**/*",
@@ -144,8 +144,9 @@
       }
     ],
     "protocols": {
-      "name": "KoodoReader",
+      "name": "NovelReader",
       "schemes": [
+        "novel-reader",
         "koodo-reader"
       ]
     },

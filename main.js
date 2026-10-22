@@ -449,7 +449,7 @@ const createTray = () => {
   tray = new Tray(trayIcon);
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: "Open Koodo Reader",
+      label: "Open Novel Reader",
       click: () => {
         if (mainWin) {
           mainWin.show();
@@ -465,7 +465,7 @@ const createTray = () => {
       },
     },
   ]);
-  tray.setToolTip("Koodo Reader");
+  tray.setToolTip("Novel Reader");
   tray.setContextMenu(contextMenu);
   tray.on("click", () => {
     if (mainWin) {
@@ -2090,6 +2090,7 @@ app.on("open-file", (e, pathToFile) => {
   filePath = pathToFile;
 });
 // Register protocol handler
+app.setAsDefaultProtocolClient("novel-reader");
 app.setAsDefaultProtocolClient("koodo-reader");
 const serializeArg = (arg) => {
   if (arg === null) return "null";
@@ -2133,7 +2134,7 @@ var lastDeepLinkAt = 0;
 const handleCallback = (url) => {
   try {
     // 检查 URL 是否有效
-    if (!url.startsWith("koodo-reader://")) {
+    if (!url.startsWith("koodo-reader://") && !url.startsWith("novel-reader://")) {
       console.error("Invalid URL format:", url);
       return;
     }

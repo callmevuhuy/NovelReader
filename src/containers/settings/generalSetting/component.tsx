@@ -201,28 +201,6 @@ class GeneralSetting extends React.Component<
             <Trans>Reset</Trans>
           </span>
         </div>
-
-        <div className="setting-dialog-new-title">
-          <Trans>Language</Trans>
-          <select
-            name=""
-            className="lang-setting-dropdown"
-            value={ConfigService.getReaderConfig("lang") || "en"}
-            onChange={(event) => {
-              this.changeLanguage(event.target.value);
-            }}
-          >
-            {langList.map((item) => (
-              <option
-                value={item.value}
-                key={item.value}
-                className="lang-setting-option"
-              >
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
         <div className="setting-dialog-new-title">
           <Trans>Default search engine</Trans>
           <select

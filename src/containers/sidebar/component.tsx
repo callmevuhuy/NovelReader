@@ -385,29 +385,48 @@ class Sidebar extends React.Component<SidebarProps, SidebarState> {
             <span className="icon-menu sidebar-list"></span>
           </div>
 
-          <img
-            src={
-              ConfigService.getReaderConfig("appSkin") === "night" ||
-              (ConfigService.getReaderConfig("appSkin") === "system" &&
-                ConfigService.getReaderConfig("isOSNight") === "yes")
-                ? require(
-                    `../../assets/images/logo-dark${
-                      this.props.isAuthed ? "-pro" : ""
-                    }.png`
-                  )
-                : require(
-                    `../../assets/images/logo-light${
-                      this.props.isAuthed ? "-pro" : ""
-                    }.png`
-                  )
+          <div
+            style={
+              this.state.isCollapsed
+                ? { display: "none" }
+                : {
+                    position: "absolute",
+                    top: "16px",
+                    left: "60px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    cursor: "pointer",
+                    userSelect: "none",
+                  }
             }
-            alt=""
             onClick={() => {
-              this.handleJump(getWebsiteUrl());
+              this.props.history.push("/manager/home");
             }}
-            style={this.state.isCollapsed ? { display: "none" } : {}}
-            className="logo"
-          />
+          >
+            <span
+              className="icon-bookshelf"
+              style={{
+                fontSize: "22px",
+                color: "#1890ff",
+              }}
+            ></span>
+            <span
+              style={{
+                fontSize: "17px",
+                fontWeight: 700,
+                letterSpacing: "0.5px",
+                color:
+                  ConfigService.getReaderConfig("appSkin") === "night" ||
+                  (ConfigService.getReaderConfig("appSkin") === "system" &&
+                    ConfigService.getReaderConfig("isOSNight") === "yes")
+                    ? "#ffffff"
+                    : "#222222",
+              }}
+            >
+              Novel Reader
+            </span>
+          </div>
           <div
             className="side-menu-container-parent"
             style={this.state.isCollapsed ? { width: "70px" } : {}}
