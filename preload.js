@@ -1,6 +1,14 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 const INVOKE_CHANNELS = new Set([
+  "novel-inspect",
+  "novel-fetch-chapter",
+  "novel-start-job",
+  "novel-pause-job",
+  "novel-resume-job",
+  "novel-job-status",
+  "novel-get-saved-jobs",
+  "novel-get-chapter-content",
   "cancel-download-app",
   "discord-rpc-update",
   "discord-rpc-clear",

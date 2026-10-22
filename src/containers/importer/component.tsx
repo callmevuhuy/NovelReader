@@ -1,0 +1,549 @@
+import React from 'react';
+import './importer.css';
+import { NovelImporterProps, NovelImporterState, NovelManifest } from './interface';
+import toast from 'react-hot-toast';
+import { isElectron } from 'react-device-detect';
+
+declare var window: any;
+
+class NovelImporter extends React.Component<NovelImporterProps, NovelImporterState> {
+  private statusPollTimer: any = null;
+
+  constructor(props: NovelImporterProps) {
+    super(props);
+    this.state = {
+      activeTab: 'new',
+      inputUrl: 'https://truyensac.buzz/doc-truyen/12-nu-than-chuong-1-287668',
+      isInspecting: false,
+      inspectResult: null,
+      startChapter: 1,
+      endChapter: 1,
+      requestDelay: 1.2,
+      jobState: null,
+      savedNovels: [],
+      selectedNovelForDetail: null,
+      viewingChapterContent: null,
+    };
+  }
+
+  componentDidMount() {
+    this.loadSavedNovels();
+  }
+
+  componentWillUnmount() {
+    if (this.statusPollTimer) {
+      clearInterval(this.statusPollTimer);
+    }
+  }
+
+  loadSavedNovels = async () => {
+    if (!isElectron || !window.electronAPI) return;
+    try {
+      const res = await window.electronAPI.invoke('novel-get-saved-jobs');
+      if (res && res.success && Array.isArray(res.data)) {
+        this.setState({ savedNovels: res.data });
+      }
+    } catch (err: any) {
+      console.error('Error fetching saved novels:', err);
+    }
+  };
+
+  handleInspect = async () => {
+    const url = this.state.inputUrl.trim();
+    if (!url) {
+      toast.error('Please enter a novel URL');
+      return;
+    }
+
+    if (!isElectron || !window.electronAPI) {
+      toast.error('Novel importer requires Electron desktop environment');
+      return;
+    }
+
+    this.setState({ isInspecting: true });
+    try {
+      const res = await window.electronAPI.invoke('novel-inspect', url);
+      if (res && res.success) {
+        const data = res.data;
+        const total = data.totalChapters || data.chapters.length || 1;
+        this.setState({
+          inspectResult: data,
+          startChapter: 1,
+          endChapter: Math.min(total, 5), // Default to first 5 or total
+          isInspecting: false
+        });
+        toast.success(`Found novel: ${data.title} (${total} chapters)`);
+        this.loadSavedNovels();
+      } else {
+        toast.error(`Inspect failed: ${res.error}`);
+        this.setState({ isInspecting: false });
+      }
+    } catch (err: any) {
+      toast.error(`Inspect error: ${err.message}`);
+      this.setState({ isInspecting: false });
+    }
+  };
+
+  handleFetchSingleChapter = async (chapIndex = 1) => {
+    if (!isElectron || !window.electronAPI) return;
+    const url = this.state.inputUrl.trim();
+    if (!url) {
+      toast.error('Please enter a novel URL');
+      return;
+    }
+
+    toast.loading(`Fetching Chapter ${chapIndex}...`, { id: 'single_chap' });
+    try {
+      const res = await window.electronAPI.invoke('novel-fetch-chapter', {
+        url: url,
+        index: chapIndex
+      });
+
+      if (res && res.success) {
+        toast.success(`Chapter ${chapIndex} downloaded successfully!`, { id: 'single_chap' });
+        this.loadSavedNovels();
+        // Update local inspect result if any
+        if (this.state.inspectResult && this.state.inspectResult.chapters) {
+          const updated = { ...this.state.inspectResult };
+          const chap = updated.chapters.find((c: any) => c.index === chapIndex);
+          if (chap) chap.status = 'completed';
+          this.setState({ inspectResult: updated });
+        }
+      } else {
+        toast.error(`Fetch chapter failed: ${res.error}`, { id: 'single_chap' });
+      }
+    } catch (err: any) {
+      toast.error(`Error: ${err.message}`, { id: 'single_chap' });
+    }
+  };
+
+  handleStartDownload = async () => {
+    if (!isElectron || !window.electronAPI) return;
+    const { inspectResult, startChapter, endChapter, requestDelay } = this.state;
+    if (!inspectResult) {
+      toast.error('Please inspect the novel first');
+      return;
+    }
+
+    const bookId = inspectResult.bookId;
+    toast.loading('Starting download job...', { id: 'download_job' });
+
+    try {
+      const res = await window.electronAPI.invoke('novel-start-job', {
+        bookId,
+        startIdx: startChapter,
+        endIdx: endChapter,
+        delayMs: Math.round(requestDelay * 1000)
+      });
+
+      if (res && res.success) {
+        toast.success('Download started', { id: 'download_job' });
+        this.startStatusPolling(bookId);
+      } else {
+        toast.error(`Start failed: ${res.error}`, { id: 'download_job' });
+      }
+    } catch (err: any) {
+      toast.error(`Error: ${err.message}`, { id: 'download_job' });
+    }
+  };
+
+  handlePause = async () => {
+    if (!this.state.inspectResult) return;
+    const bookId = this.state.inspectResult.bookId;
+    try {
+      const res = await window.electronAPI.invoke('novel-pause-job', bookId);
+      if (res && res.success) {
+        toast.success('Download paused');
+        this.checkJobStatus(bookId);
+      }
+    } catch (err: any) {
+      toast.error(`Pause error: ${err.message}`);
+    }
+  };
+
+  handleResume = async () => {
+    if (!this.state.inspectResult) return;
+    const bookId = this.state.inspectResult.bookId;
+    try {
+      const res = await window.electronAPI.invoke('novel-resume-job', {
+        bookId,
+        delayMs: Math.round(this.state.requestDelay * 1000)
+      });
+      if (res && res.success) {
+        toast.success('Download resumed');
+        this.startStatusPolling(bookId);
+      }
+    } catch (err: any) {
+      toast.error(`Resume error: ${err.message}`);
+    }
+  };
+
+  startStatusPolling = (bookId: string) => {
+    if (this.statusPollTimer) clearInterval(this.statusPollTimer);
+    this.checkJobStatus(bookId);
+    this.statusPollTimer = setInterval(() => {
+      this.checkJobStatus(bookId);
+    }, 1500);
+  };
+
+  checkJobStatus = async (bookId: string) => {
+    if (!isElectron || !window.electronAPI) return;
+    try {
+      const res = await window.electronAPI.invoke('novel-job-status', bookId);
+      if (res && res.success && res.data) {
+        this.setState({ jobState: res.data });
+        if (res.data.status === 'completed' || res.data.status === 'error' || res.data.status === 'paused' || res.data.status === 'blocked') {
+          if (res.data.status === 'completed') {
+            toast.success('All chapters downloaded successfully!');
+          }
+          if (this.statusPollTimer && res.data.status !== 'downloading') {
+            clearInterval(this.statusPollTimer);
+            this.statusPollTimer = null;
+          }
+          this.loadSavedNovels();
+        }
+      }
+    } catch (e) {
+      console.error('Status poll error:', e);
+    }
+  };
+
+  handleViewChapter = async (bookId: string, index: number) => {
+    if (!isElectron || !window.electronAPI) return;
+    try {
+      const res = await window.electronAPI.invoke('novel-get-chapter-content', {
+        bookId,
+        chapterIndex: index
+      });
+      if (res && res.success && res.data) {
+        this.setState({ viewingChapterContent: res.data });
+      } else {
+        toast.error('Chapter not found on disk');
+      }
+    } catch (err: any) {
+      toast.error(`Error: ${err.message}`);
+    }
+  };
+
+  render() {
+    const { activeTab, inputUrl, isInspecting, inspectResult, startChapter, endChapter, requestDelay, jobState, savedNovels, viewingChapterContent } = this.state;
+    const isCollapsed = this.props.isCollapsed;
+
+    return (
+      <div className={`novel-importer-container ${isCollapsed ? 'novel-importer-collapsed' : ''}`}>
+        {/* Header Bar */}
+        <div className="importer-title-bar">
+          <div className="importer-title">
+            <span className="icon-download" style={{ fontSize: '24px' }}></span>
+            <span>Web Novel Importer</span>
+          </div>
+
+          <div className="importer-tabs">
+            <button
+              className={`importer-tab-btn ${activeTab === 'new' ? 'active' : ''}`}
+              onClick={() => this.setState({ activeTab: 'new' })}
+            >
+              New Import Job
+            </button>
+            <button
+              className={`importer-tab-btn ${activeTab === 'saved' ? 'active' : ''}`}
+              onClick={() => {
+                this.setState({ activeTab: 'saved' });
+                this.loadSavedNovels();
+              }}
+            >
+              Downloaded Novels ({savedNovels.length})
+            </button>
+          </div>
+        </div>
+
+        {activeTab === 'new' ? (
+          <>
+            {/* Input card */}
+            <div className="importer-card">
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#666', marginBottom: '8px' }}>
+                Novel URL or Chapter URL:
+              </label>
+              <div className="importer-input-group">
+                <input
+                  type="text"
+                  className="importer-input"
+                  placeholder="https://truyensac.buzz/doc-truyen/12-nu-than-chuong-1-287668"
+                  value={inputUrl}
+                  onChange={(e) => this.setState({ inputUrl: e.target.value })}
+                  onKeyDown={(e) => e.key === 'Enter' && this.handleInspect()}
+                />
+                <button
+                  className="importer-btn-primary"
+                  onClick={this.handleInspect}
+                  disabled={isInspecting}
+                >
+                  {isInspecting ? 'Inspecting...' : 'Inspect Novel'}
+                </button>
+              </div>
+              <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>
+                Supported source adapter: <strong>TruyenSac</strong> (sequential polite scraping with configurable delay).
+              </div>
+            </div>
+
+            {/* Novel Info Preview */}
+            {inspectResult && (
+              <div className="importer-card">
+                <div className="importer-novel-preview">
+                  {inspectResult.cover && (
+                    <img src={inspectResult.cover} alt="Cover" className="importer-cover" />
+                  )}
+                  <div className="importer-preview-meta">
+                    <div className="importer-preview-title">{inspectResult.title}</div>
+                    <div className="importer-preview-author">Author: <strong>{inspectResult.author || 'Unknown'}</strong></div>
+                    <div className="importer-preview-author">
+                      Total Chapters: <strong>{inspectResult.totalChapters || inspectResult.chapters.length}</strong>
+                    </div>
+                    {inspectResult.description && (
+                      <div className="importer-preview-desc">{inspectResult.description}</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Range and Actions */}
+                <div className="importer-controls-grid">
+                  <div className="importer-control-item">
+                    <label>From Chapter</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={inspectResult.totalChapters || 1000}
+                      value={startChapter}
+                      onChange={(e) => this.setState({ startChapter: parseInt(e.target.value, 10) || 1 })}
+                    />
+                  </div>
+                  <div className="importer-control-item">
+                    <label>To Chapter</label>
+                    <input
+                      type="number"
+                      min={startChapter}
+                      max={inspectResult.totalChapters || 1000}
+                      value={endChapter}
+                      onChange={(e) => this.setState({ endChapter: parseInt(e.target.value, 10) || startChapter })}
+                    />
+                  </div>
+                  <div className="importer-control-item">
+                    <label>Request Delay (seconds)</label>
+                    <input
+                      type="number"
+                      step={0.1}
+                      min={1.0}
+                      max={5.0}
+                      value={requestDelay}
+                      onChange={(e) => this.setState({ requestDelay: parseFloat(e.target.value) || 1.2 })}
+                    />
+                  </div>
+                </div>
+
+                <div className="importer-actions-bar">
+                  <button
+                    className="importer-btn-secondary"
+                    onClick={() => this.handleFetchSingleChapter(1)}
+                  >
+                    Fetch Chapter 1 (Test)
+                  </button>
+                  <button
+                    className="importer-btn-primary"
+                    onClick={this.handleStartDownload}
+                    disabled={Boolean(jobState && jobState.status === 'downloading')}
+                  >
+                    Start Download Range
+                  </button>
+                  {jobState && jobState.status === 'downloading' && (
+                    <button className="importer-btn-secondary" onClick={this.handlePause}>
+                      Pause
+                    </button>
+                  )}
+                  {jobState && jobState.status === 'paused' && (
+                    <button className="importer-btn-primary" onClick={this.handleResume}>
+                      Resume
+                    </button>
+                  )}
+                </div>
+
+                {/* Progress / Status Box */}
+                {jobState && (
+                  <div className="importer-progress-box">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span className={`importer-status-badge status-${jobState.status}`}>
+                        {jobState.status}
+                      </span>
+                      <span style={{ fontSize: '13px', fontWeight: 600 }}>
+                        {jobState.completed} / {jobState.total} chapters completed
+                      </span>
+                    </div>
+
+                    <div className="importer-progress-bar-bg">
+                      <div
+                        className="importer-progress-bar-fill"
+                        style={{
+                          width: `${jobState.total > 0 ? (jobState.completed / jobState.total) * 100 : 0}%`
+                        }}
+                      ></div>
+                    </div>
+
+                    {jobState.currentChapterTitle && (
+                      <div style={{ fontSize: '13px', color: '#666' }}>
+                        Current Chapter: {jobState.currentChapterTitle}
+                      </div>
+                    )}
+                    {jobState.error && (
+                      <div style={{ fontSize: '13px', color: '#ff4d4f', marginTop: '6px' }}>
+                        Error: {jobState.error}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Chapter List Preview */}
+                <div style={{ marginTop: '20px' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px' }}>
+                    Chapter List Preview ({inspectResult.chapters ? inspectResult.chapters.length : 0})
+                  </div>
+                  <div className="importer-chapter-list">
+                    {(inspectResult.chapters || []).slice(0, 50).map((chap: any) => (
+                      <div key={chap.index} className="importer-chapter-row">
+                        <span>
+                          <strong>#{chap.index}</strong> {chap.title}
+                        </span>
+                        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                          <span className={`importer-status-badge status-${chap.status || 'pending'}`}>
+                            {chap.status || 'pending'}
+                          </span>
+                          {chap.status === 'completed' && (
+                            <button
+                              className="importer-btn-secondary"
+                              style={{ padding: '2px 8px', height: '24px', fontSize: '11px' }}
+                              onClick={() => this.handleViewChapter(inspectResult.bookId, chap.index)}
+                            >
+                              View
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          /* Downloaded Novels Tab */
+          <div className="saved-novels-grid">
+            {savedNovels.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px', color: '#999', gridColumn: '1 / -1' }}>
+                No downloaded novels found in <code>D:\Ebook\Novel Reader\</code> yet.
+              </div>
+            ) : (
+              savedNovels.map((novel) => (
+                <div key={novel.bookId} className="saved-novel-card">
+                  <div className="saved-novel-header">
+                    {novel.cover ? (
+                      <img src={novel.cover} alt="Cover" style={{ width: '60px', height: '80px', objectFit: 'cover', borderRadius: '4px' }} />
+                    ) : (
+                      <div style={{ width: '60px', height: '80px', background: '#eee', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <span className="icon-bookshelf" style={{ fontSize: '24px', color: '#aaa' }}></span>
+                      </div>
+                    )}
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '16px', color: '#222' }}>{novel.title}</div>
+                      <div style={{ fontSize: '13px', color: '#666', marginTop: '2px' }}>Author: {novel.author}</div>
+                      <div style={{ fontSize: '12px', color: '#888', marginTop: '4px' }}>
+                        Downloaded: <strong>{novel.totalDownloaded || (novel.chapters ? novel.chapters.filter(c => c.status === 'completed').length : 0)}</strong> chapters
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#aaa', marginTop: '2px' }}>
+                        Updated: {new Date(novel.updatedAt).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="saved-novel-actions">
+                    <button
+                      className="importer-btn-secondary"
+                      onClick={() => this.handleViewChapter(novel.bookId, 1)}
+                    >
+                      Read Ch. 1
+                    </button>
+                    <button
+                      className="importer-btn-primary"
+                      onClick={() => {
+                        this.setState({
+                          activeTab: 'new',
+                          inputUrl: novel.url,
+                          inspectResult: novel,
+                          startChapter: (novel.totalDownloaded || 1) + 1,
+                          endChapter: novel.totalChapters || 10
+                        });
+                      }}
+                    >
+                      Continue
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* View Chapter Modal */}
+        {viewingChapterContent && (
+          <div
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(0,0,0,0.5)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 9999
+            }}
+            onClick={() => this.setState({ viewingChapterContent: null })}
+          >
+            <div
+              style={{
+                width: '700px',
+                maxHeight: '80vh',
+                backgroundColor: '#ffffff',
+                borderRadius: '10px',
+                padding: '24px',
+                overflowY: 'auto',
+                boxShadow: '0 8px 30px rgba(0,0,0,0.3)',
+                color: '#333'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', color: '#1890ff' }}>
+                  {viewingChapterContent.title}
+                </h3>
+                <button
+                  className="importer-btn-secondary"
+                  onClick={() => this.setState({ viewingChapterContent: null })}
+                >
+                  Close
+                </button>
+              </div>
+              <div style={{ fontSize: '12px', color: '#888', marginBottom: '16px' }}>
+                {viewingChapterContent.charCount} characters | Checksum: {viewingChapterContent.checksum}
+              </div>
+              <div
+                style={{ fontSize: '15px', lineHeight: '1.7', whiteSpace: 'normal' }}
+                dangerouslySetInnerHTML={{ __html: viewingChapterContent.contentHtml }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+}
+
+export default NovelImporter;

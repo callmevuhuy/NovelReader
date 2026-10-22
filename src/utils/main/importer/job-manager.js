@@ -1,0 +1,269 @@
+const NovelStorage = require('./novel-storage');
+const TruyenSacAdapter = require('./adapters/truyensac');
+
+class NovelJobManager {
+  constructor() {
+    this.storage = new NovelStorage();
+    this.adapters = [
+      new TruyenSacAdapter(),
+    ];
+    this.activeJobs = new Map(); // bookId -> { status, shouldPause, progress, currentChapter }
+  }
+
+  getAdapter(url) {
+    for (const adapter of this.adapters) {
+      if (adapter.canHandle(url)) {
+        return adapter;
+      }
+    }
+    return null;
+  }
+
+  async inspectNovel(url) {
+    const adapter = this.getAdapter(url);
+    if (!adapter) {
+      throw new Error(`No adapter found for URL: ${url}. Currently supported: TruyenSac.`);
+    }
+
+    const info = await adapter.inspectNovel(url);
+
+    // Initialize or load existing manifest
+    let manifest = this.storage.loadManifest(info.bookId);
+    if (!manifest) {
+      manifest = {
+        version: '1.0.0',
+        bookId: info.bookId,
+        title: info.title,
+        author: info.author,
+        cover: info.cover,
+        description: info.description,
+        url: url,
+        domain: new URL(url).hostname,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        adapterVersion: adapter.name,
+        status: 'idle',
+        totalChapters: info.totalChapters || info.chapters.length,
+        totalDownloaded: 0,
+        chapters: info.chapters.map(c => ({
+          index: c.index,
+          id: c.id,
+          title: c.title,
+          url: c.url,
+          status: 'pending',
+          checksum: null,
+          charCount: 0
+        }))
+      };
+      this.storage.saveManifest(info.bookId, manifest);
+    } else {
+      // Sync any new chapters or info
+      if (!manifest.totalChapters && info.totalChapters) {
+        manifest.totalChapters = info.totalChapters;
+      }
+      if ((!manifest.chapters || manifest.chapters.length === 0) && info.chapters.length > 0) {
+        manifest.chapters = info.chapters.map(c => ({
+          index: c.index,
+          id: c.id,
+          title: c.title,
+          url: c.url,
+          status: 'pending',
+          checksum: null,
+          charCount: 0
+        }));
+      }
+      this.storage.saveManifest(info.bookId, manifest);
+    }
+
+    return {
+      ...info,
+      savedManifest: manifest
+    };
+  }
+
+  async fetchSingleChapter(url, customIndex = 1) {
+    const adapter = this.getAdapter(url);
+    if (!adapter) {
+      throw new Error(`No adapter found for URL: ${url}`);
+    }
+
+    const { slug } = adapter.resolveNovelUrl(url);
+    const chapterData = await adapter.fetchChapter(url);
+
+    // Save chapter
+    const saved = this.storage.saveChapter(slug, {
+      index: customIndex,
+      id: chapterData.id,
+      title: chapterData.title,
+      novelTitle: chapterData.novelTitle,
+      url: url,
+      nextChapterUrl: chapterData.nextChapterUrl,
+      charCount: chapterData.charCount,
+      paragraphCount: chapterData.paragraphCount,
+      contentHtml: chapterData.contentHtml,
+    });
+
+    return {
+      bookId: slug,
+      savedChapter: saved
+    };
+  }
+
+  async startJob(bookId, startIdx = 1, endIdx = null, delayMs = 1200) {
+    const manifest = this.storage.loadManifest(bookId);
+    if (!manifest) {
+      throw new Error(`Novel manifest for "${bookId}" not found. Please inspect the URL first.`);
+    }
+
+    const adapter = this.getAdapter(manifest.url);
+    if (!adapter) {
+      throw new Error(`No adapter available for ${manifest.url}`);
+    }
+
+    if (this.activeJobs.has(bookId) && this.activeJobs.get(bookId).status === 'downloading') {
+      return { status: 'already_running', bookId };
+    }
+
+    const maxIdx = endIdx ? Math.min(endIdx, manifest.chapters.length) : manifest.chapters.length;
+    const chaptersToDownload = manifest.chapters.filter(
+      c => c.index >= startIdx && c.index <= maxIdx && c.status !== 'completed'
+    );
+
+    const jobState = {
+      bookId,
+      status: 'downloading',
+      shouldPause: false,
+      total: chaptersToDownload.length,
+      completed: 0,
+      currentChapterIndex: startIdx,
+      currentChapterTitle: '',
+      error: null,
+      delayMs: Math.max(delayMs, 1000) // Minimum 1s delay per rule
+    };
+
+    this.activeJobs.set(bookId, jobState);
+    manifest.status = 'downloading';
+    this.storage.saveManifest(bookId, manifest);
+
+    // Asynchronous runner
+    (async () => {
+      try {
+        for (const item of chaptersToDownload) {
+          if (jobState.shouldPause) {
+            jobState.status = 'paused';
+            manifest.status = 'paused';
+            this.storage.saveManifest(bookId, manifest);
+            return;
+          }
+
+          jobState.currentChapterIndex = item.index;
+          jobState.currentChapterTitle = item.title;
+
+          try {
+            const fetched = await adapter.fetchChapter(item.url);
+            this.storage.saveChapter(bookId, {
+              index: item.index,
+              id: item.id || fetched.id,
+              title: fetched.title || item.title,
+              novelTitle: fetched.novelTitle || manifest.title,
+              url: item.url,
+              nextChapterUrl: fetched.nextChapterUrl,
+              charCount: fetched.charCount,
+              paragraphCount: fetched.paragraphCount,
+              contentHtml: fetched.contentHtml,
+            });
+
+            jobState.completed += 1;
+          } catch (err) {
+            console.error(`Error downloading chapter ${item.index} (${item.title}):`, err.message);
+            jobState.error = err.message;
+
+            // Mark as failed in manifest
+            const idx = manifest.chapters.findIndex(c => c.index === item.index);
+            if (idx !== -1) {
+              manifest.chapters[idx].status = 'failed';
+              manifest.chapters[idx].error = err.message;
+              this.storage.saveManifest(bookId, manifest);
+            }
+
+            // If blocked by 403 / 429 / CAPTCHA, stop immediately
+            if (err.message.includes('Blocked') || err.message.includes('403') || err.message.includes('429')) {
+              jobState.status = 'blocked';
+              manifest.status = 'blocked';
+              this.storage.saveManifest(bookId, manifest);
+              return;
+            }
+          }
+
+          // Delay between requests
+          await new Promise(resolve => setTimeout(resolve, jobState.delayMs));
+        }
+
+        jobState.status = 'completed';
+        manifest.status = 'completed';
+        this.storage.saveManifest(bookId, manifest);
+      } catch (fatalErr) {
+        jobState.status = 'error';
+        jobState.error = fatalErr.message;
+        manifest.status = 'error';
+        this.storage.saveManifest(bookId, manifest);
+      }
+    })();
+
+    return { status: 'started', bookId, totalToDownload: chaptersToDownload.length };
+  }
+
+  pauseJob(bookId) {
+    const job = this.activeJobs.get(bookId);
+    if (job) {
+      job.shouldPause = true;
+      job.status = 'pausing';
+      return { status: 'pausing', bookId };
+    }
+    const manifest = this.storage.loadManifest(bookId);
+    if (manifest) {
+      manifest.status = 'paused';
+      this.storage.saveManifest(bookId, manifest);
+      return { status: 'paused', bookId };
+    }
+    return { status: 'not_found', bookId };
+  }
+
+  resumeJob(bookId, delayMs = 1200) {
+    const manifest = this.storage.loadManifest(bookId);
+    if (!manifest) {
+      throw new Error(`Manifest not found for ${bookId}`);
+    }
+    // Find next uncompleted chapter
+    const nextChapter = manifest.chapters.find(c => c.status !== 'completed');
+    const startIdx = nextChapter ? nextChapter.index : 1;
+    return this.startJob(bookId, startIdx, manifest.chapters.length, delayMs);
+  }
+
+  getJobStatus(bookId) {
+    if (this.activeJobs.has(bookId)) {
+      return this.activeJobs.get(bookId);
+    }
+    const manifest = this.storage.loadManifest(bookId);
+    if (!manifest) return null;
+
+    const completed = (manifest.chapters || []).filter(c => c.status === 'completed').length;
+    const total = (manifest.chapters || []).length;
+
+    return {
+      bookId,
+      status: manifest.status || 'idle',
+      total,
+      completed,
+      currentChapterIndex: completed > 0 ? completed : 0,
+      currentChapterTitle: '',
+      error: null
+    };
+  }
+
+  getSavedNovels() {
+    return this.storage.listNovels();
+  }
+}
+
+module.exports = NovelJobManager;

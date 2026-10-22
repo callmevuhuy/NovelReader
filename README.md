@@ -47,11 +47,17 @@ Compiles optimized production React bundles into `build/`:
 npm run build
 ```
 
-### 3. Verify Offline Reader & Acceptance Tests
-Runs the Stage 1 automated verification test suite checking SQLite database storage, Vietnamese Unicode search, reading location persistence, and sample PDF/EPUB/TXT imports:
+### 3. Verify Offline Reader & Importer Tests
+Runs automated acceptance test suites:
 
+- **Stage 1 Verification:** SQLite database storage, Vietnamese Unicode search, reading location persistence, and sample PDF/EPUB/TXT imports:
 ```powershell
 npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage1-acceptance.js
+```
+
+- **Stage 2 Verification:** Web novel adapter, URL inspection, chapter fetching, manifest versioning, job recovery, and Vietnamese Unicode integrity:
+```powershell
+node test-data/test-stage2-acceptance.js
 ```
 
 ### 4. Package Windows Application

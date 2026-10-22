@@ -59,6 +59,7 @@ const {
   getBiometricCapability,
   promptBiometricAuth,
 } = require("./src/utils/main/biometric-util");
+const { registerNovelImporterIpc } = require("./src/utils/main/importer/importer-ipc");
 const { getVoicePlugin } = require("./src/utils/plugins/main/registry");
 const configDir = app.getPath("userData");
 const dirPath = path.join(configDir, "uploads");
@@ -2075,6 +2076,7 @@ const applyCorsToRendererRequests = () => {
 };
 
 app.on("ready", async () => {
+  registerNovelImporterIpc();
   applyCorsToRendererRequests();
   await applyProxyToSession();
   createMainWin();

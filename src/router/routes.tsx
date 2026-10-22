@@ -2,6 +2,7 @@ import BookList from "../containers/lists/bookList";
 import DeletedBookList from "../containers/lists/deletedBookList";
 import NoteList from "../containers/lists/noteList";
 import EmptyPage from "../containers/emptyPage";
+import NovelImporter from "../containers/importer";
 
 export const routes = [
   { path: "/manager/empty", component: EmptyPage },
@@ -11,4 +12,5 @@ export const routes = [
   { path: "/manager/shelf", component: BookList },
   { path: "/manager/favorite", component: BookList },
   { path: "/manager/trash", component: DeletedBookList },
+  { path: "/manager/import-novel", component: NovelImporter },
 ];

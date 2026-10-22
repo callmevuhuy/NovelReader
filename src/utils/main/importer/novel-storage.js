@@ -1,0 +1,157 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+class NovelStorage {
+  constructor(baseDir = 'D:\\Ebook\\Novel Reader') {
+    this.baseDir = baseDir;
+    this.ensureBaseDir();
+  }
+
+  ensureBaseDir() {
+    if (!fs.existsSync(this.baseDir)) {
+      try {
+        fs.mkdirSync(this.baseDir, { recursive: true });
+      } catch (e) {
+        console.error('Failed to create base novel directory:', e);
+      }
+    }
+  }
+
+  getNovelDir(bookId) {
+    const safeBookId = bookId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    return path.join(this.baseDir, safeBookId);
+  }
+
+  getChaptersDir(bookId) {
+    return path.join(this.getNovelDir(bookId), 'chapters');
+  }
+
+  getManifestPath(bookId) {
+    return path.join(this.getNovelDir(bookId), 'manifest.json');
+  }
+
+  loadManifest(bookId) {
+    const manifestPath = this.getManifestPath(bookId);
+    if (!fs.existsSync(manifestPath)) {
+      return null;
+    }
+    try {
+      const data = fs.readFileSync(manifestPath, 'utf8');
+      return JSON.parse(data);
+    } catch (e) {
+      console.error(`Error loading manifest for ${bookId}:`, e);
+      return null;
+    }
+  }
+
+  saveManifest(bookId, manifest) {
+    const novelDir = this.getNovelDir(bookId);
+    if (!fs.existsSync(novelDir)) {
+      fs.mkdirSync(novelDir, { recursive: true });
+    }
+    const manifestPath = this.getManifestPath(bookId);
+    const tmpPath = `${manifestPath}.tmp`;
+    manifest.updatedAt = Date.now();
+
+    fs.writeFileSync(tmpPath, JSON.stringify(manifest, null, 2), 'utf8');
+    if (fs.existsSync(manifestPath)) {
+      fs.unlinkSync(manifestPath);
+    }
+    fs.renameSync(tmpPath, manifestPath);
+    return manifest;
+  }
+
+  formatChapterFileName(index) {
+    return `${String(index).padStart(4, '0')}.json`;
+  }
+
+  saveChapter(bookId, chapterData) {
+    const chaptersDir = this.getChaptersDir(bookId);
+    if (!fs.existsSync(chaptersDir)) {
+      fs.mkdirSync(chaptersDir, { recursive: true });
+    }
+
+    const fileName = this.formatChapterFileName(chapterData.index);
+    const filePath = path.join(chaptersDir, fileName);
+    const tmpPath = `${filePath}.tmp`;
+
+    // Compute checksum
+    const sha256 = crypto.createHash('sha256').update(chapterData.contentHtml || '', 'utf8').digest('hex');
+    const record = {
+      ...chapterData,
+      checksum: `sha256:${sha256}`,
+      fetchedAt: chapterData.fetchedAt || Date.now(),
+    };
+
+    fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2), 'utf8');
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+    fs.renameSync(tmpPath, filePath);
+
+    // Update manifest entry
+    let manifest = this.loadManifest(bookId);
+    if (manifest) {
+      if (!manifest.chapters) manifest.chapters = [];
+      const existingIdx = manifest.chapters.findIndex(c => c.index === chapterData.index);
+      const entry = {
+        index: chapterData.index,
+        id: chapterData.id,
+        title: chapterData.title,
+        url: chapterData.url,
+        status: 'completed',
+        checksum: `sha256:${sha256}`,
+        charCount: chapterData.charCount || 0,
+        contentFile: `chapters/${fileName}`,
+        updatedAt: Date.now()
+      };
+
+      if (existingIdx !== -1) {
+        manifest.chapters[existingIdx] = entry;
+      } else {
+        manifest.chapters.push(entry);
+      }
+      manifest.totalDownloaded = manifest.chapters.filter(c => c.status === 'completed').length;
+      this.saveManifest(bookId, manifest);
+    }
+
+    return record;
+  }
+
+  loadChapter(bookId, chapterIndex) {
+    const fileName = this.formatChapterFileName(chapterIndex);
+    const filePath = path.join(this.getChaptersDir(bookId), fileName);
+    if (!fs.existsSync(filePath)) {
+      return null;
+    }
+    try {
+      const data = fs.readFileSync(filePath, 'utf8');
+      return JSON.parse(data);
+    } catch (e) {
+      console.error(`Error loading chapter ${chapterIndex} for ${bookId}:`, e);
+      return null;
+    }
+  }
+
+  listNovels() {
+    this.ensureBaseDir();
+    if (!fs.existsSync(this.baseDir)) return [];
+
+    const items = fs.readdirSync(this.baseDir, { withFileTypes: true });
+    const novels = [];
+
+    for (const item of items) {
+      if (item.isDirectory()) {
+        const manifest = this.loadManifest(item.name);
+        if (manifest) {
+          novels.push(manifest);
+        }
+      }
+    }
+
+    return novels.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+}
+
+module.exports = NovelStorage;

@@ -12,8 +12,9 @@ Xây dựng ứng dụng đọc sách Windows offline tên **Novel Reader**, d�
 
 - **Giai đoạn 0 — Điều kiện đầu vào và khảo sát: Xong.**
 - **Giai đoạn 1 — Bản đọc offline nền tảng: Xong.** Đã hoàn thành việc cắt bỏ tính năng online/premium/cloud, loại bỏ đa ngôn ngữ và chỉ giữ tiếng Anh, cập nhật nhận diện thương hiệu Novel Reader, kiểm thử thành công khả năng đọc offline, lưu SQLite, ghi nhớ vị trí đọc và tìm kiếm tiếng Việt trên 9 tác phẩm thử nghiệm (7 PDF Harry Potter, 1 EPUB, 1 TXT). `npm run build` thành công, TypeScript kiểm tra không lỗi.
-- **Giai đoạn 2 — Mô hình dữ liệu và giao diện nhập: Chưa bắt đầu.** Đây là công việc tiếp theo sau khi người dùng xác nhận kết quả Giai đoạn 1.
-- Các giai đoạn 3–5: Chưa bắt đầu.
+- **Giai đoạn 2 — Mô hình dữ liệu và giao diện nhập: Xong.** Đã triển khai kiến trúc BaseAdapter và TruyenSac adapter; lưu trữ manifest v1.0.0 và chapter files tại `D:\Ebook\Novel Reader\<bookId>`; NovelJobManager hỗ trợ tải tuần tự có delay, pause/resume, phục hồi sau khi mở lại app; giao diện Web Novel Importer trong sidebar; lấy thành công và bảo toàn nguyên vẹn 154 đoạn văn (20.529 ký tự Unicode tiếng Việt) của Chương 1 tác phẩm "12 Nữ Thần".
+- **Giai đoạn 3 — Adapter website đầu tiên và pilot: Chưa bắt đầu.** Đây là công việc tiếp theo sau khi người dùng xác nhận kết quả Giai đoạn 2.
+- Các giai đoạn 4–5: Chưa bắt đầu.
 - Commit mã nguồn Giai đoạn 1: `1d24c5c`.
 - ZIP gốc `Koodo Reader/koodo-reader-2.4.6.zip` tiếp tục được giữ nguyên vẹn cho đến khi toàn bộ dự án hoàn tất.
 
@@ -23,7 +24,7 @@ Xây dựng ứng dụng đọc sách Windows offline tên **Novel Reader**, d�
 - EPUB, PDF và TXT là định dạng bắt buộc; giữ các tính năng đọc cốt lõi như thư viện, mục lục, tìm kiếm, vị trí đọc, bookmark, highlight, ghi chú, theme/font/cỡ chữ/giãn dòng và sao lưu/khôi phục cục bộ.
 - Nền tảng là source Koodo Reader; không sửa bản Koodo đã cài. Giữ thông báo bản quyền AGPL-3.0 và ghi nguồn gốc.
 - Người dùng đã xác nhận có quyền tải nội dung chương cho dự án. Không hỏi lại quyền và không kiểm tra `robots.txt` cho các lần lấy dữ liệu sau, theo chỉ đạo của người dùng. Vẫn phải dừng khi gặp 403/429, CAPTCHA, paywall, yêu cầu đăng nhập hoặc biện pháp chặn; không tìm cách vượt qua.
-- **URL nguồn thử nghiệm chưa chốt.** TruyenSac chỉ là ứng viên trước đây. Người dùng yêu cầu bỏ spike HTTP tới `truyensac.buzz`; không gửi request tới URL này hoặc nguồn khác cho tới khi người dùng chọn URL.
+- **URL nguồn thử nghiệm đã được người dùng chỉ định:** `https://truyensac.buzz/doc-truyen/12-nu-than-chuong-1-287668` (tác phẩm "12 Nữ Thần"). Người dùng yêu cầu triển khai Giai đoạn 2 và thử lấy dữ liệu Chương 1 từ nguồn này.
 - Không tải hàng loạt nếu chưa có xác nhận của người dùng sau khi họ xem trước phạm vi chương.
 - Không cài package mới. Ưu tiên dependency đã có trong lockfile và môi trường hiện tại. Nếu công việc cần package/công cụ ngoài phạm vi đó, dừng để xin quyết định.
 - Mã nguồn và triển khai trong workspace dự án; dữ liệu truyện do app tạo lưu dưới `D:\Ebook\Novel Reader\`. Các file có sẵn trong `D:\Ebook` và bản Koodo đã cài chỉ đọc. Không đưa nội dung truyện vào Git.
@@ -52,9 +53,9 @@ Hai lần chạy dev ban đầu đã dùng hồ sơ Electron mặc định. Các
 
 ## 6. Bước tiếp theo cho người nhận
 
-1. Báo cáo kết quả Giai đoạn 1 cho người dùng và chờ xác nhận trước khi chuyển sang Giai đoạn 2.
-2. Chuẩn bị cho **Giai đoạn 2** theo `workflow.md`: thiết kế mô hình dữ liệu (job nhập truyện, chapter record, manifest), giao diện nhập URL, xem trước danh sách chương, chọn phạm vi tải, pause/resume.
-3. Chờ người dùng chốt URL truyện thử nghiệm trước khi bắt đầu tải qua mạng.
+1. Báo cáo kết quả Giai đoạn 2 và dữ liệu Chương 1 đã lấy cho người dùng, chờ xác nhận trước khi sang Giai đoạn 3 (Pilot download).
+2. Chuẩn bị cho **Giai đoạn 3** theo `workflow.md`: chạy pilot quy mô nhỏ (ví dụ 3 chương tiếp theo: Chương 2, 3, 4), so sánh tính toàn vẹn tiêu đề, dấu câu, kiểm tra chống bot/403/429.
+3. Luôn dừng và chờ người dùng xác nhận trước khi thực hiện bất kỳ lượt tải hàng loạt nào.
 4. Đảm bảo mọi lệnh tiếp tục chạy từ ổ `X:` (`subst X: "D:\VSCode\Project\For Fun\Novel Libary"`).
 
 ## 7. Quy tắc duy trì handoff
@@ -65,3 +66,4 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
 
 - 2026-10-22 — Tạo bản bàn giao ban đầu từ prompt, workflow và trạng thái Giai đoạn 0.
 - 2026-10-22 — Hoàn tất Giai đoạn 1 (Bản đọc offline nền tảng). Cắt bỏ tính năng online/pro/sync, chuyển giao diện sang tiếng Anh duy nhất, cập nhật nhận diện Novel Reader, xác minh lưu trữ SQLite và hiển thị Unicode tiếng Việt trên 9 tác phẩm thử nghiệm. Cập nhật README.md và commit mã nguồn `1d24c5c`. Sẵn sàng chờ xác nhận để vào Giai đoạn 2.
+- 2026-10-22 — Hoàn tất Giai đoạn 2 (Mô hình dữ liệu và giao diện nhập truyện). Xây dựng BaseAdapter, TruyenSac adapter, NovelStorage (manifest v1.0.0, chapters JSON), NovelJobManager (tuần tự, delay, pause/resume, phục hồi job), IPC bridge và giao diện React NovelImporter. Tải và lưu trữ thành công dữ liệu Chương 1 "12 Nữ Thần" vào `D:\Ebook\Novel Reader\12-nu-than\` (154 đoạn văn, 20.529 ký tự có dấu tiếng Việt). Kiểm thử tự động và build thành công 100%. Sẵn sàng chờ xác nhận để sang Giai đoạn 3 (Pilot).

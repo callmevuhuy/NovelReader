@@ -15,7 +15,7 @@
 |---|---|
 | 0 — Điều kiện đầu vào và khảo sát | Xong |
 | 1 — Bản đọc offline nền tảng | Xong |
-| 2 — Mô hình dữ liệu và giao diện nhập | Chưa bắt đầu |
+| 2 — Mô hình dữ liệu và giao diện nhập | Xong |
 | 3 — Adapter website đầu tiên và pilot | Chưa bắt đầu |
 | 4 — Xuất EPUB và thư viện | Chưa bắt đầu |
 | 5 — Đóng gói và bàn giao | Chưa bắt đầu |
@@ -57,6 +57,8 @@ _(Mỗi mục: ngày — giai đoạn — việc đã làm — kết quả/vấn
 - 2026-10-22 — Lưu ý vận hành: hai lần chạy dev ban đầu dùng hồ sơ Electron mặc định. Các file DB hiện có trong hồ sơ đó tại `%APPDATA%\koodo-reader\uploads\data\config` có LastWriteTime đổi lúc 18:30:41. Tôi không đọc nội dung DB, xóa hoặc khôi phục file ngoài workspace. Sau đó đã chạy app với `--user-data-dir` trong `test-data`; script dev được cập nhật để những lần sau luôn dùng hồ sơ cô lập.
 
 - 2026-10-22 — Giai đoạn 1: hoàn thành bản đọc offline nền tảng Novel Reader. Đổi tên ứng dụng và thương hiệu sang Novel Reader; cắt bỏ các tính năng premium/đăng nhập/đồng bộ đám mây/AI/dịch online/chat widget; loại bỏ mọi chuỗi và menu chọn ngôn ngữ khác ngoài tiếng Anh (khóa `i18n` ở `en`). Đảm bảo hiển thị Unicode tiếng Việt đầy đủ cho nội dung sách. Kiểm thử thành công import, lưu trữ SQLite, tìm kiếm Unicode tiếng Việt, ghi nhớ vị trí đọc và ghi chú/bookmark cho 9 sách mẫu trong `test-data` (gồm cả 7 file PDF Harry Potter ~2–5.4 MB, 1 EPUB tiếng Việt và 1 TXT tiếng Việt). `react-scripts build` biên dịch thành công, TypeScript kiểm tra không lỗi. Cập nhật `README.md` với đầy đủ lệnh dev, build, test và release trên ổ `X:`. Giai đoạn 1 chuyển sang Xong. Commit mã nguồn: 1d24c5c.
+
+- 2026-10-22 — Giai đoạn 2: hoàn thành mô hình dữ liệu và giao diện nhập truyện. Thiết kế kiến trúc BaseAdapter và adapter TruyenSac; triển khai NovelStorage quản lý `manifest.json` có phiên bản (v1.0.0) và lưu trữ từng chương tại `D:\Ebook\Novel Reader\<bookId>\chapters\<index>.json` kèm SHA-256 checksum; triển khai NovelJobManager hỗ trợ tuần tự, có độ trễ cấu hình được (>= 1.0s), pause/resume và phục hồi trạng thái sau khi mở lại ứng dụng. Tích hợp IPC handlers trong `main.js` và `preload.js`. Xây dựng giao diện React `NovelImporter` (menu "Import Novel") gồm các chức năng inspect URL, preview danh sách chương, chọn dải chương, tải thử nghiệm chương 1, tải dải chương, thanh tiến độ và quản lý danh sách truyện đã tải. Lấy thành công dữ liệu Chương 1 từ URL người dùng cung cấp (`https://truyensac.buzz/doc-truyen/12-nu-than-chuong-1-287668`), làm sạch HTML, bảo toàn 154 đoạn văn (20.529 ký tự Unicode tiếng Việt) và lưu trữ nguyên tử. Toàn bộ kịch bản kiểm thử tự động `test-stage2-acceptance.js` và `npm run build` đều đạt 100%. Giai đoạn 2 chuyển sang Xong.
 
 ## Mục tiêu
 
