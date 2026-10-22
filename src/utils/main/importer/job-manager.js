@@ -60,20 +60,47 @@ class NovelJobManager {
       this.storage.saveManifest(info.bookId, manifest);
     } else {
       // Sync any new chapters or info
-      if (!manifest.totalChapters && info.totalChapters) {
-        manifest.totalChapters = info.totalChapters;
+      manifest.totalChapters = Math.max(manifest.totalChapters || 0, info.totalChapters || 0, info.chapters.length);
+
+      // Merge newly inspected chapters with existing manifest chapters
+      const existingChaptersByIndex = new Map();
+      const existingChaptersByUrl = new Map();
+      (manifest.chapters || []).forEach(c => {
+        existingChaptersByIndex.set(c.index, c);
+        if (c.url) existingChaptersByUrl.set(c.url, c);
+      });
+
+      const mergedChapters = [];
+      const totalCount = Math.max((manifest.chapters || []).length, (info.chapters || []).length);
+
+      for (let i = 0; i < totalCount; i++) {
+        const infoChap = (info.chapters || [])[i];
+        const existingChap = (manifest.chapters || [])[i];
+
+        if (existingChap && existingChap.status === 'completed') {
+          mergedChapters.push({
+            ...existingChap,
+            title: existingChap.title || (infoChap ? infoChap.title : ''),
+            url: existingChap.url || (infoChap ? infoChap.url : '')
+          });
+        } else if (infoChap) {
+          mergedChapters.push({
+            index: infoChap.index,
+            id: infoChap.id,
+            title: infoChap.title,
+            url: infoChap.url,
+            status: existingChap ? existingChap.status : 'pending',
+            checksum: existingChap ? existingChap.checksum : null,
+            charCount: existingChap ? existingChap.charCount : 0,
+            contentFile: existingChap ? existingChap.contentFile : undefined,
+            updatedAt: existingChap ? existingChap.updatedAt : undefined
+          });
+        } else if (existingChap) {
+          mergedChapters.push(existingChap);
+        }
       }
-      if ((!manifest.chapters || manifest.chapters.length === 0) && info.chapters.length > 0) {
-        manifest.chapters = info.chapters.map(c => ({
-          index: c.index,
-          id: c.id,
-          title: c.title,
-          url: c.url,
-          status: 'pending',
-          checksum: null,
-          charCount: 0
-        }));
-      }
+
+      manifest.chapters = mergedChapters;
       this.storage.saveManifest(info.bookId, manifest);
     }
 
@@ -130,6 +157,21 @@ class NovelJobManager {
     const chaptersToDownload = manifest.chapters.filter(
       c => c.index >= startIdx && c.index <= maxIdx && c.status !== 'completed'
     );
+
+    if (chaptersToDownload.length === 0) {
+      if (startIdx > manifest.chapters.length) {
+        throw new Error(
+          `Requested start chapter ${startIdx} is out of range. Novel currently has ${manifest.chapters.length} chapters.`
+        );
+      }
+      const allInRange = manifest.chapters.filter(c => c.index >= startIdx && c.index <= maxIdx);
+      if (allInRange.length > 0 && allInRange.every(c => c.status === 'completed')) {
+        throw new Error(
+          `All chapters in range ${startIdx} - ${maxIdx} are already downloaded.`
+        );
+      }
+      throw new Error(`No pending chapters found to download in range ${startIdx} - ${maxIdx}.`);
+    }
 
     const jobState = {
       bookId,

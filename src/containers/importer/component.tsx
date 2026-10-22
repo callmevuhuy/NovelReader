@@ -194,7 +194,10 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
         this.setState({ jobState: res.data });
         if (res.data.status === 'completed' || res.data.status === 'error' || res.data.status === 'paused' || res.data.status === 'blocked') {
           if (res.data.status === 'completed') {
-            toast.success('All chapters downloaded successfully!');
+            const savedPath = `D:\\Ebook\\Novel Reader\\${bookId}`;
+            toast.success(`Completed ${res.data.completed} chapters! Saved to: ${savedPath}`, {
+              duration: 6000
+            });
           }
           if (this.statusPollTimer && res.data.status !== 'downloading') {
             clearInterval(this.statusPollTimer);
@@ -253,6 +256,20 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
       }
     } catch (err: any) {
       toast.error(`Error: ${err.message}`, { id: 'import_lib' });
+    }
+  };
+
+  handleOpenFolder = async (bookId?: string) => {
+    if (!isElectron || !window.electronAPI) return;
+    try {
+      const res = await window.electronAPI.invoke('novel-open-folder', bookId);
+      if (res && res.success) {
+        toast.success(`Opened folder: ${res.data?.path || 'Storage location'}`);
+      } else {
+        toast.error(`Could not open folder: ${res?.error || 'Unknown error'}`);
+      }
+    } catch (err: any) {
+      toast.error(`Error opening folder: ${err.message}`);
     }
   };
 
@@ -428,6 +445,18 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                         Error: {jobState.error}
                       </div>
                     )}
+                    <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ fontSize: '12px', color: '#666' }}>
+                        <strong>Storage:</strong> <code style={{ userSelect: 'all', background: '#f5f5f5', padding: '2px 5px', borderRadius: '4px' }}>{`D:\\Ebook\\Novel Reader\\${inspectResult.bookId}`}</code>
+                      </div>
+                      <button
+                        className="importer-btn-secondary"
+                        style={{ padding: '3px 10px', fontSize: '12px', height: '26px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                        onClick={() => this.handleOpenFolder(inspectResult.bookId)}
+                      >
+                        📂 Open Storage Folder
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -494,6 +523,13 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                   </div>
 
                   <div className="saved-novel-actions">
+                    <button
+                      className="importer-btn-secondary"
+                      title="Open data folder in File Explorer"
+                      onClick={() => this.handleOpenFolder(novel.bookId)}
+                    >
+                      📂 Open Folder
+                    </button>
                     <button
                       className="importer-btn-secondary"
                       onClick={() => this.handleViewChapter(novel.bookId, 1)}

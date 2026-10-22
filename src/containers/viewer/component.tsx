@@ -99,7 +99,8 @@ class Viewer extends React.Component<ViewerProps, ViewerState> {
         this.props.scale,
         parseInt(this.props.margin),
         this.props.isNavLocked,
-        this.props.isSettingLocked || this.props.isDockedRight
+        this.props.isSettingLocked || this.props.isDockedRight,
+        isReadingRawPDF(this.props.currentBook)
       )
     );
     // 刷新页面后，若 popupBox 处于固定右侧状态，自动恢复显示 popupAssist
@@ -115,7 +116,8 @@ class Viewer extends React.Component<ViewerProps, ViewerState> {
           this.props.scale,
           parseInt(this.props.margin),
           this.props.isNavLocked,
-          this.props.isSettingLocked || this.props.isDockedRight
+          this.props.isSettingLocked || this.props.isDockedRight,
+          isReadingRawPDF(this.props.currentBook)
         )
       );
       if (lock) {
@@ -147,7 +149,8 @@ class Viewer extends React.Component<ViewerProps, ViewerState> {
           nextProps.scale,
           parseInt(nextProps.margin),
           nextProps.isNavLocked,
-          nextProps.isSettingLocked || nextProps.isDockedRight
+          nextProps.isSettingLocked || nextProps.isDockedRight,
+          isReadingRawPDF(nextProps.currentBook)
         )
       );
     }
@@ -332,7 +335,9 @@ class Viewer extends React.Component<ViewerProps, ViewerState> {
           ConfigService.getReaderConfig("isEnableKoReaderSync") === "yes",
         password: getPdfPassword(this.props.currentBook),
         pdfCrop,
-        scale: parseFloat(this.props.scale),
+        scale: parseFloat(
+          ConfigService.getReaderConfig("scale") || this.props.scale || "1"
+        ),
         isConvertPDF: ConfigService.getAllListConfig(
           "convertPDFBooks"
         ).includes(this.props.currentBook.key)

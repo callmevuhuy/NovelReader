@@ -1,4 +1,4 @@
-﻿import Plugin from "../models/Plugin";
+import Plugin from "../models/Plugin";
 import { isElectron } from "react-device-detect";
 import CryptoJS from "crypto-js";
 import {
@@ -615,8 +615,34 @@ export const getPageWidth = (
   scale: string,
   margin: number,
   isNavLocked: boolean,
-  isSettingLocked: boolean
+  isSettingLocked: boolean,
+  isPDF: boolean = false
 ) => {
+  const numericScale = parseFloat(scale) || 1.0;
+
+  // When reading raw PDF, we want the container to occupy the full available screen area
+  // instead of cutting off 40% of the screen width like text formats.
+  if (isPDF) {
+    let availableWidth =
+      document.body.clientWidth -
+      (isNavLocked ? 300 : 0) -
+      (isSettingLocked ? 300 : 0);
+
+    let effectiveWidth = Math.max(availableWidth - 2 * margin, 200);
+    if (numericScale > 1.0) {
+      effectiveWidth = Math.round(effectiveWidth * numericScale);
+    }
+
+    let pageOffset = `calc(50vw + ${isNavLocked ? 150 : 0}px - ${
+      isSettingLocked ? 150 : 0
+    }px - ${effectiveWidth / 2}px)`;
+
+    return {
+      pageOffset,
+      pageWidth: effectiveWidth + "px",
+    };
+  }
+
   if (Math.abs(parseFloat(scale)) > 1.4) {
     scale = "1.3";
   }

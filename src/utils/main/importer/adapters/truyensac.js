@@ -112,19 +112,34 @@ class TruyenSacAdapter extends BaseAdapter {
     }
 
     // Extract chapter links from page
+    // Prefer the full chapter list navigation to avoid latest-updates preview block
     const chapters = [];
+    let chapterHtml = html;
+    const navStart = html.indexOf('<nav aria-label="Danh sách chương"');
+    if (navStart !== -1) {
+      const navEnd = html.indexOf('</nav>', navStart);
+      if (navEnd !== -1) {
+        chapterHtml = html.substring(navStart, navEnd + 6);
+      }
+    }
+
     const re = /href="(\/doc-truyen\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
     let match;
     const seenUrls = new Set();
-    while ((match = re.exec(html)) !== null) {
+    while ((match = re.exec(chapterHtml)) !== null) {
       const chapUrl = match[1];
       const chapTitle = match[2].replace(/<[^>]+>/g, '').trim();
       if (!seenUrls.has(chapUrl) && chapTitle && !chapTitle.includes('Đọc ngay')) {
         seenUrls.add(chapUrl);
         const idMatch = chapUrl.match(/(\d+)$/);
         const chapId = idMatch ? idMatch[1] : String(chapters.length + 1);
+
+        // Parse actual chapter number from title or URL
+        const numMatch = chapTitle.match(/Chương\s+(\d+)/i) || chapUrl.match(/chuong-(\d+)/i);
+        const chapterNumber = numMatch ? parseInt(numMatch[1], 10) : chapters.length + 1;
+
         chapters.push({
-          index: chapters.length + 1,
+          index: chapterNumber,
           id: chapId,
           title: chapTitle,
           url: `https://truyensac.buzz${chapUrl}`
@@ -132,7 +147,14 @@ class TruyenSacAdapter extends BaseAdapter {
       }
     }
 
-    // Sort chapters by index or number if needed
+    // Sort chapters ascending by chapter index/number
+    chapters.sort((a, b) => a.index - b.index);
+
+    // Re-index sequentially to avoid gaps if any
+    chapters.forEach((c, i) => {
+      c.index = i + 1;
+    });
+
     if (totalChapters === 0) {
       totalChapters = chapters.length;
     }

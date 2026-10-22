@@ -144,6 +144,20 @@ function registerNovelImporterIpc() {
       return { success: false, error: err.message };
     }
   });
+
+  ipcMain.handle('novel-open-folder', async (event, bookId) => {
+    try {
+      const { shell } = require('electron');
+      const targetDir = bookId ? manager.storage.getNovelDir(bookId) : manager.storage.baseDir;
+      if (!fs.existsSync(targetDir)) {
+        fs.mkdirSync(targetDir, { recursive: true });
+      }
+      await shell.openPath(targetDir);
+      return { success: true, data: { path: targetDir } };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
 }
 
 module.exports = {
