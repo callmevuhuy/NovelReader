@@ -149,6 +149,8 @@ All automated test suites can be run from `X:\`:
 ## 6. Future Roadmap & TODOs
 
 ### TODO: Client-Side Rendered Light Novel Adapter (`docln.net` / Hako)
+*Full detailed technical specification and roadmap document:* [`Given Docs/TODO_lightnovel.md`](file:///D:/VSCode/Project/For%20Fun/Novel%20Libary/Given%20Docs/TODO_lightnovel.md)
+
 - **Problem Analysis:**
   1. **DNS Sinkholing:** Vietnamese ISPs redirect `docln.net` queries to loopback (`127.0.0.1`), causing `ERR_CONNECTION_REFUSED` unless public DNS (8.8.8.8 / 1.1.1.1) or DoH is used.
   2. **Content Protection:** Chapter text is encrypted in the HTML (`id="chapter-c-protected" data-s="xor_shuffle" data-k="..."`) and dynamically decoded by client-side JavaScript.
