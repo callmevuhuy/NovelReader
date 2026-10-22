@@ -6,6 +6,7 @@ Dự án: ứng dụng đọc sách offline **Novel Reader**, fork từ Koodo Re
 
 1. `prompt.md` — mục tiêu, phạm vi, quy tắc làm việc.
 2. `workflow.md` — các giai đoạn, tiêu chí qua giai đoạn, trạng thái, quyết định đã chốt, quy tắc cho agent.
+3. handoff.md — trạng thái bàn giao, yêu cầu/ quyết định hiện hành và các việc còn chờ.
 
 Nếu hai file mâu thuẫn hoặc mâu thuẫn với yêu cầu của người dùng, dừng lại và hỏi. `workflow.md` là nơi cập nhật trạng thái và nhật ký; khi quy tắc ở đây khác với hai file trên, hai file trên được ưu tiên.
 
@@ -23,4 +24,12 @@ Nếu hai file mâu thuẫn hoặc mâu thuẫn với yêu cầu của người 
 
 ## Bắt đầu từ đâu
 
-Giai đoạn 0 trong `workflow.md`: lấy mã Koodo Reader đúng tag khớp bản đã cài, ghi `UPSTREAM.md`, `git init`, khảo sát, và chạy spike kiểm tra nguồn.
+Bắt đầu từ giai đoạn đang hoạt động trong `workflow.md`; hiện Giai đoạn 0 đã xong và Giai đoạn 1 là bước tiếp theo. Đọc `handoff.md` để nắm trạng thái bàn giao.
+
+## Duy trì handoff
+
+Người/agent tiếp nhận phải đọc handoff.md trước khi bắt đầu. Mỗi khi người dùng bổ sung yêu cầu hoặc quyết định cho dự án, cập nhật handoff.md ngay trong lượt làm việc đó: ghi ngày/ngữ cảnh, cập nhật yêu cầu liên quan và các việc còn chờ; không biến suy đoán thành quyết định của người dùng.
+
+
+
+
