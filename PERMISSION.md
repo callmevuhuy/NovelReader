@@ -7,3 +7,9 @@
 - `robots.txt` đã được thử truy cập bằng web và kết nối trực tiếp nhưng không lấy được. Theo yêu cầu người dùng, agent không cần hỏi lại quyền hoặc kiểm tra robots.txt cho các lần lấy dữ liệu sau.
 - Giới hạn vận hành vẫn giữ nguyên: chỉ lấy nội dung trong phạm vi quyền người dùng xác nhận; tuần tự, có độ trễ; không vượt đăng nhập, paywall, CAPTCHA hay chống bot; gặp HTTP 403/429 hoặc trang chặn thì dừng và báo.
 - Chưa tải chương nào. Pilot nhỏ và mọi lần tải hàng loạt vẫn tuân theo bước xem trước/xác nhận đã chốt trong workflow.
+
+## Thử lại sau khi người dùng cho phép cài Yarn
+
+- Ngày 2026-10-22: DNS vẫn không phân giải được `github.com`, `registry.npmjs.org` hoặc `truyensac.buzz`.
+- Đã thử `corepack yarn --version`; Corepack không tải được Yarn do `ENOTFOUND registry.npmjs.org`, nên chưa cài công cụ hoặc dependency nào.
+- Chưa tải nội dung truyện. Chờ kết nối mạng khả dụng rồi tiếp tục.
