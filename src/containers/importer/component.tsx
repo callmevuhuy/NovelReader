@@ -23,11 +23,13 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
       savedNovels: [],
       selectedNovelForDetail: null,
       viewingChapterContent: null,
+      storageBaseDir: 'D:\\Ebook\\Novel Reader',
     };
   }
 
   componentDidMount() {
     this.loadSavedNovels();
+    this.loadStorageDir();
   }
 
   componentWillUnmount() {
@@ -35,6 +37,52 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
       clearInterval(this.statusPollTimer);
     }
   }
+
+  loadStorageDir = async () => {
+    if (!isElectron || !window.electronAPI) return;
+    try {
+      const res = await window.electronAPI.invoke('novel-get-storage-dir');
+      if (res && res.success && res.data && res.data.baseDir) {
+        this.setState({ storageBaseDir: res.data.baseDir });
+      }
+    } catch (e) {
+      console.error('Error fetching storage directory:', e);
+    }
+  };
+
+  handleChangeStorageDir = async () => {
+    if (!isElectron || !window.electronAPI) return;
+    try {
+      const selectedPath = await window.electronAPI.invoke('select-path');
+      if (selectedPath) {
+        const res = await window.electronAPI.invoke('novel-set-storage-dir', selectedPath);
+        if (res && res.success && res.data && res.data.baseDir) {
+          this.setState({ storageBaseDir: res.data.baseDir });
+          toast.success(`Download location changed to:\n${res.data.baseDir}`);
+          this.loadSavedNovels();
+        } else {
+          toast.error(`Failed to update directory: ${res?.error || 'Unknown error'}`);
+        }
+      }
+    } catch (err: any) {
+      toast.error(`Error choosing directory: ${err.message}`);
+    }
+  };
+
+  handleResetStorageDir = async () => {
+    if (!isElectron || !window.electronAPI) return;
+    try {
+      const defaultDir = 'D:\\Ebook\\Novel Reader';
+      const res = await window.electronAPI.invoke('novel-set-storage-dir', defaultDir);
+      if (res && res.success && res.data && res.data.baseDir) {
+        this.setState({ storageBaseDir: res.data.baseDir });
+        toast.success(`Reset download location to:\n${res.data.baseDir}`);
+        this.loadSavedNovels();
+      }
+    } catch (err: any) {
+      toast.error(`Error resetting directory: ${err.message}`);
+    }
+  };
 
   loadSavedNovels = async () => {
     if (!isElectron || !window.electronAPI) return;
@@ -194,7 +242,8 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
         this.setState({ jobState: res.data });
         if (res.data.status === 'completed' || res.data.status === 'error' || res.data.status === 'paused' || res.data.status === 'blocked') {
           if (res.data.status === 'completed') {
-            const savedPath = `D:\\Ebook\\Novel Reader\\${bookId}`;
+            const baseDir = this.state.storageBaseDir || 'D:\\Ebook\\Novel Reader';
+            const savedPath = `${baseDir}\\${bookId}`;
             toast.success(`Completed ${res.data.completed} chapters! Saved to: ${savedPath}`, {
               duration: 6000
             });
@@ -302,6 +351,69 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
             >
               Downloaded Novels ({savedNovels.length})
             </button>
+          </div>
+        </div>
+
+        {/* Storage Location Bar */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '10px 14px',
+          background: 'rgba(0, 0, 0, 0.03)',
+          borderRadius: '8px',
+          marginBottom: '18px',
+          border: '1px solid rgba(0, 0, 0, 0.06)',
+          flexWrap: 'wrap',
+          gap: '10px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '260px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#444' }}>
+              💾 Download Location:
+            </span>
+            <code style={{
+              fontSize: '12px',
+              background: '#fff',
+              padding: '3px 8px',
+              borderRadius: '4px',
+              border: '1px solid #ddd',
+              userSelect: 'all',
+              flex: 1,
+              maxWidth: '480px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}>
+              {this.state.storageBaseDir || 'D:\\Ebook\\Novel Reader'}
+            </code>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button
+              className="importer-btn-secondary"
+              style={{ padding: '4px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
+              onClick={this.handleChangeStorageDir}
+              title="Choose a custom folder to save downloaded novels"
+            >
+              📂 Change Folder
+            </button>
+            <button
+              className="importer-btn-secondary"
+              style={{ padding: '4px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
+              onClick={() => this.handleOpenFolder()}
+              title="Open storage folder in File Explorer"
+            >
+              ↗️ Open
+            </button>
+            {this.state.storageBaseDir && this.state.storageBaseDir !== 'D:\\Ebook\\Novel Reader' && (
+              <button
+                className="importer-btn-secondary"
+                style={{ padding: '4px 8px', fontSize: '12px', color: '#ff4d4f' }}
+                onClick={this.handleResetStorageDir}
+                title="Reset to default: D:\Ebook\Novel Reader"
+              >
+                Reset Default
+              </button>
+            )}
           </div>
         </div>
 
@@ -447,7 +559,7 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                     )}
                     <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                       <div style={{ fontSize: '12px', color: '#666' }}>
-                        <strong>Storage:</strong> <code style={{ userSelect: 'all', background: '#f5f5f5', padding: '2px 5px', borderRadius: '4px' }}>{`D:\\Ebook\\Novel Reader\\${inspectResult.bookId}`}</code>
+                        <strong>Storage:</strong> <code style={{ userSelect: 'all', background: '#f5f5f5', padding: '2px 5px', borderRadius: '4px' }}>{`${this.state.storageBaseDir || 'D:\\Ebook\\Novel Reader'}\\${inspectResult.bookId}`}</code>
                       </div>
                       <button
                         className="importer-btn-secondary"

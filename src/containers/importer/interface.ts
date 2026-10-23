@@ -48,4 +48,5 @@ export interface NovelImporterState {
   savedNovels: NovelManifest[];
   selectedNovelForDetail: NovelManifest | null;
   viewingChapterContent: any | null;
+  storageBaseDir?: string;
 }

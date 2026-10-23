@@ -8,6 +8,12 @@ class NovelStorage {
     this.ensureBaseDir();
   }
 
+  setBaseDir(newDir) {
+    if (!newDir || typeof newDir !== 'string') return;
+    this.baseDir = path.resolve(newDir);
+    this.ensureBaseDir();
+  }
+
   ensureBaseDir() {
     if (!fs.existsSync(this.baseDir)) {
       try {

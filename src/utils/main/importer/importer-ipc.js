@@ -7,9 +7,37 @@ const NovelJobManager = require('./job-manager');
 const manager = new NovelJobManager();
 let isRegistered = false;
 
+function getImporterConfigFile() {
+  return path.join(app.getPath('userData'), 'importer-config.json');
+}
+
+function loadStoredBaseDir() {
+  try {
+    const cfgPath = getImporterConfigFile();
+    if (fs.existsSync(cfgPath)) {
+      const data = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (data && data.baseDir) {
+        manager.storage.setBaseDir(data.baseDir);
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load importer config:', e);
+  }
+}
+
+function saveStoredBaseDir(dir) {
+  try {
+    const cfgPath = getImporterConfigFile();
+    fs.writeFileSync(cfgPath, JSON.stringify({ baseDir: dir }, null, 2), 'utf8');
+  } catch (e) {
+    console.error('Failed to save importer config:', e);
+  }
+}
+
 function registerNovelImporterIpc() {
   if (isRegistered) return;
   isRegistered = true;
+  loadStoredBaseDir();
   ipcMain.handle('novel-inspect', async (event, url) => {
     try {
       return { success: true, data: await manager.inspectNovel(url) };
@@ -154,6 +182,27 @@ function registerNovelImporterIpc() {
       }
       await shell.openPath(targetDir);
       return { success: true, data: { path: targetDir } };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('novel-get-storage-dir', async () => {
+    try {
+      return { success: true, data: { baseDir: manager.storage.baseDir } };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('novel-set-storage-dir', async (event, newDir) => {
+    try {
+      if (!newDir || typeof newDir !== 'string') {
+        throw new Error('Invalid directory path provided');
+      }
+      manager.storage.setBaseDir(newDir);
+      saveStoredBaseDir(manager.storage.baseDir);
+      return { success: true, data: { baseDir: manager.storage.baseDir } };
     } catch (err) {
       return { success: false, error: err.message };
     }
