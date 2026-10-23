@@ -67,6 +67,8 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
 
 ### Nhật ký handoff
 
+- 2026-10-23 — Người dùng yêu cầu gom các TODO đã xử lý vào một chỗ và chỉ commit, không push. Đã chuyển TODO cuộn trang đã hoàn tất vào `Given Docs/TODO/Completed/`, tạo README index, cập nhật đường dẫn trong workflow. `TODO_project_review.md` còn bước kiểm chứng nghiệm thu P0 chưa hoàn tất nên vẫn ở thư mục TODO đang xử lý; các mục còn lại cũng giữ nguyên.
+
 - 2026-10-23 — Người dùng chốt lộ trình TODO đã đề xuất và yêu cầu xử lý P0, cập nhật handoff/tài liệu liên quan, commit lên Git; yêu cầu không rebuild các bản phát hành trong `dist/`. Đã triển khai thay đổi source cho safe HTTP/SSRF checks, redirect/response bounds, manifest merge theo identity, chống job song song và resume thủ công sau restart, atomic replacement/checksum validation; cập nhật package repository/publish metadata và README links/test path. Cập nhật `Given Docs/TODO/TODO_project_review.md` và nhật ký workflow. Chưa chạy test/build; `dist/` không được thay đổi. Cần kiểm chứng chức năng bằng test/build trước phát hành.
 
 - 2026-10-23 — Người dùng làm rõ GitHub repo `callmevuhuy/NovelReader` là repo `BookReader` vừa được đổi tên, xác nhận push toàn bộ project hiện tại cùng các TODO/issue mới lên GitHub và để các bản phát hành trong `dist/` lại cho đợt sau. Đã xác minh `main` trên repo mới ở `ba63adb`, đổi `origin` sang repo mới, tạo commit `2f4ffc5` cho hai TODO mới và handoff, rồi push thành công `main` lên `NovelReader`; không đưa `dist/` lên Releases.
