@@ -3,6 +3,8 @@ const { JSDOM } = require('jsdom');
 const BaseAdapter = require('../adapter-base');
 const { requestText } = require('../safe-http');
 
+const INSPECT_TIMEOUT_MS = 60000;
+
 class GenericNovelAdapter extends BaseAdapter {
   constructor() {
     super('GenericNovel');
@@ -91,7 +93,13 @@ class GenericNovelAdapter extends BaseAdapter {
    */
   async inspectNovel(url) {
     const { slug, novelUrl } = this.resolveNovelUrl(url);
-    const html = await this.request(novelUrl);
+    const deadlineAt = Date.now() + INSPECT_TIMEOUT_MS;
+    const requestWithinDeadline = (requestUrl, options = {}) => {
+      const remaining = deadlineAt - Date.now();
+      if (remaining <= 0) return Promise.reject(new Error('Novel inspection exceeded its total time limit.'));
+      return this.request(requestUrl, { ...options, totalTimeout: remaining });
+    };
+    const html = await requestWithinDeadline(novelUrl);
     const dom = new JSDOM(html, { url: novelUrl });
     const doc = dom.window.document;
 
@@ -197,7 +205,7 @@ class GenericNovelAdapter extends BaseAdapter {
     // Strategy A: WordPress Madara AJAX chapter endpoint
     try {
       const ajaxUrl = novelUrl.replace(/\/+$/, '') + '/ajax/chapters/';
-      const ajaxHtml = await this.request(ajaxUrl, {
+      const ajaxHtml = await requestWithinDeadline(ajaxUrl, {
         method: 'POST',
         headers: {
           'X-Requested-With': 'XMLHttpRequest',
@@ -226,6 +234,10 @@ class GenericNovelAdapter extends BaseAdapter {
       }
     } catch (e) {
       // Not a Madara AJAX site or AJAX request failed
+    }
+
+    if (Date.now() >= deadlineAt) {
+      throw new Error('Novel inspection exceeded its total time limit.');
     }
 
     // Strategy B: Static in-page chapter list selectors
@@ -423,7 +435,7 @@ class GenericNovelAdapter extends BaseAdapter {
       paragraphs.push(p);
     }
 
-    const contentHtml = paragraphs.map(p => `<p>${p}</p>`).join('\n');
+    const contentHtml = paragraphs.map(p => `<p>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`).join('\n');
     const plainText = paragraphs.join('\n\n');
 
     // Next chapter link detection

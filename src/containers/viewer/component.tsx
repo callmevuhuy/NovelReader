@@ -2,6 +2,7 @@ import React from "react";
 import { ViewerProps, ViewerState } from "./interface";
 import { withRouter } from "react-router-dom";
 import BookUtil from "../../utils/file/bookUtil";
+import getTextCharset from "../../utils/file/textCharset";
 import PopupMenu from "../../components/popups/popupMenu";
 import Background from "../../components/background";
 import StyleUtil from "../../utils/reader/styleUtil";
@@ -288,7 +289,10 @@ class Viewer extends React.Component<ViewerProps, ViewerState> {
       {
         format: isCacheExsit ? "CACHE" : format,
         readerMode: this.props.readerMode,
-        charset: this.props.currentBook.charset,
+        charset:
+          format.toLowerCase() === "txt"
+            ? getTextCharset(result, this.props.currentBook.charset)
+            : this.props.currentBook.charset,
         animation: ConfigService.getReaderConfig("animation") || "none",
         convertChinese: ConfigService.getReaderConfig("convertChinese"),
         bookLayout: ConfigService.getReaderConfig("bookLayout") || "",

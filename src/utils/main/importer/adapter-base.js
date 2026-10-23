@@ -1,3 +1,9 @@
+const createDOMPurify = require('dompurify');
+const { JSDOM } = require('jsdom');
+
+const sanitizerWindow = new JSDOM('').window;
+const DOMPurify = createDOMPurify(sanitizerWindow);
+
 /**
  * Base Novel Adapter Interface
  * All site-specific scrapers must implement this interface.
@@ -58,13 +64,10 @@ class BaseAdapter {
    */
   sanitizeHtml(rawHtml) {
     if (!rawHtml) return '';
-    return rawHtml
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
-      .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '')
-      .trim();
+    return DOMPurify.sanitize(rawHtml, {
+      ALLOWED_TAGS: ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'del', 'strike', 'span', 'div', 'blockquote', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+      ALLOWED_ATTR: []
+    }).trim();
   }
 }
 

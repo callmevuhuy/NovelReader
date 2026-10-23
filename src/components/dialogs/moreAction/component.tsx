@@ -5,6 +5,7 @@ import { MoreActionProps, MoreActionState } from "./interface";
 import { saveAs } from "file-saver";
 import toast from "react-hot-toast";
 import BookUtil from "../../../utils/file/bookUtil";
+import getTextCharset from "../../../utils/file/textCharset";
 import CoverUtil from "../../../utils/file/coverUtil";
 import {
   exportDictionaryHistory,
@@ -317,7 +318,10 @@ class MoreAction extends React.Component<MoreActionProps, MoreActionState> {
                     {
                       format: this.props.currentBook.format,
                       readerMode: "",
-                      charset: this.props.currentBook.charset,
+                      charset:
+                        this.props.currentBook.format.toLowerCase() === "txt"
+                          ? getTextCharset(result, this.props.currentBook.charset)
+                          : this.props.currentBook.charset,
                       animation:
                         ConfigService.getReaderConfig("animation") || "none",
                       convertChinese:

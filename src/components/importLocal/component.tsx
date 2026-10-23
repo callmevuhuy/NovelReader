@@ -8,6 +8,7 @@ import { ImportLocalProps, ImportLocalState } from "./interface";
 import { isElectron } from "react-device-detect";
 import { withRouter } from "react-router-dom";
 import BookUtil from "../../utils/file/bookUtil";
+import getTextCharset from "../../utils/file/textCharset";
 import toast from "react-hot-toast";
 import DOMPurify from "dompurify";
 import {
@@ -589,6 +590,10 @@ class ImportLocal extends React.Component<ImportLocalProps, ImportLocalState> {
         file_content,
         rendition
       );
+
+      if (extension.toLowerCase() === "txt") {
+        result.charset = getTextCharset(file_content, result.charset);
+      }
 
       if (
         ConfigService.getReaderConfig("isPrecacheBook") === "yes" &&

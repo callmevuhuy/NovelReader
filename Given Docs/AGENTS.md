@@ -30,6 +30,10 @@ Bắt đầu từ giai đoạn đang hoạt động trong `workflow.md`; hiện 
 
 Người/agent tiếp nhận phải đọc handoff.md trước khi bắt đầu. Mỗi khi người dùng bổ sung yêu cầu hoặc quyết định cho dự án, cập nhật handoff.md ngay trong lượt làm việc đó: ghi ngày/ngữ cảnh, cập nhật yêu cầu liên quan và các việc còn chờ; không biến suy đoán thành quyết định của người dùng.
 
+## TODO hiện hành
+
+Đọc `Given Docs/TODO/README.md` để xem danh mục; chỉ `Given Docs/TODO/TODO_active.md` là danh sách việc đang mở cấp thiết. Tài liệu trong `TODO/Completed/` là hồ sơ lịch sử; các TODO ảnh/AO3/Lightnovel/Wattpad là backlog riêng và chỉ làm khi được giao.
+
 
 
 

@@ -134,16 +134,16 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
 
   handleFetchSingleChapter = async (chapIndex = 1) => {
     if (!isElectron || !window.electronAPI) return;
-    const url = this.state.inputUrl.trim();
-    if (!url) {
-      toast.error('Please enter a novel URL');
+    const chapter = this.state.inspectResult?.chapters?.find((item: any) => item.index === chapIndex);
+    if (!chapter?.url) {
+      toast.error(`Chapter ${chapIndex} is not available. Inspect the novel first.`);
       return;
     }
 
     toast.loading(`Fetching Chapter ${chapIndex}...`, { id: 'single_chap' });
     try {
       const res = await window.electronAPI.invoke('novel-fetch-chapter', {
-        url: url,
+        url: chapter.url,
         index: chapIndex
       });
 

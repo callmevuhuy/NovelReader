@@ -33,26 +33,32 @@ class Redirect extends React.Component<RedirectProps, RedirectState> {
     toast(this.props.t(message));
   };
   componentDidMount() {
-    let url = document.location.href;
-    if (document.location.hash === "#/" && url.indexOf("code") === -1) {
+    const url = new URL(document.location.href);
+    const params = new URLSearchParams(url.search);
+    const hashParams = new URLSearchParams(url.hash.split("?")[1] || "");
+    const code = params.get("code") || hashParams.get("code");
+    const accessToken = params.get("access_token") || hashParams.get("access_token");
+    if (url.hash === "#/" && !code) {
       this.props.history.push("/manager/home");
     }
-    if (url.indexOf("error") > -1) {
+    if (params.has("error") || hashParams.has("error")) {
       this.setState({ isError: true });
     }
-    if (url.indexOf("import") > -1) {
+    if (url.pathname.includes("import") || url.hash.split("?")[0].includes("import")) {
       window.Kookit = Kookit;
       window.BookHelper = BookHelper;
     }
-    if (url.indexOf("code") > -1) {
-      let params: any = getParamsFromUrl();
+    if (code) {
+      const callbackParams: any = getParamsFromUrl();
+      callbackParams.code = code;
       removeSearchParams();
-      if (params.locationid) {
-        params.code = params.code + "$" + params.locationid;
+      const locationId = params.get("locationid") || hashParams.get("locationid");
+      if (locationId) {
+        callbackParams.code = callbackParams.code + "$" + locationId;
       }
-      this.setState({ token: params.code });
+      this.setState({ token: callbackParams.code });
       this.setState({ isAuthed: true });
-      let state = params.state;
+      let state = params.get("state") || hashParams.get("state");
       // boxnet doesn't allow | in state
       if (state) {
         if (state.indexOf("boxnet") > -1 || state.indexOf("adrive") > -1) {
@@ -62,7 +68,7 @@ class Redirect extends React.Component<RedirectProps, RedirectState> {
             window.location.replace(
               customParams.deeplink +
                 "?code=" +
-                params.code +
+                callbackParams.code +
                 "&state=" +
                 state.replace("$", "|")
             );
@@ -72,15 +78,15 @@ class Redirect extends React.Component<RedirectProps, RedirectState> {
           const customParams = JSON.parse(decodeURIComponent(encodedState));
           if (customParams && customParams.deeplink) {
             window.location.replace(
-              customParams.deeplink + "?code=" + params.code + "&state=" + state
+              customParams.deeplink + "?code=" + callbackParams.code + "&state=" + state
             );
           }
         }
       }
     }
-    if (url.indexOf("access_token") > -1) {
+    if (accessToken) {
       let params: any = getParamsFromUrl();
-      this.setState({ token: params.access_token });
+      this.setState({ token: accessToken });
       this.setState({ isAuthed: true });
     }
   }

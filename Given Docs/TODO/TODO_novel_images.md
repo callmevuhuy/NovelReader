@@ -3,6 +3,8 @@
 **Ngày ghi nhận:** 2026-10-23  
 **Trạng thái:** TODO — yêu cầu sản phẩm; chưa thiết kế chi tiết hoặc triển khai.
 
+**Cập nhật 2026-10-24:** Chưa triển khai trong lượt QA này. Sanitizer importer hiện giữ an toàn nội dung văn bản và loại bỏ `<img>`; khi làm tính năng này, chỉ nhúng ảnh đã tải/kiểm tra cục bộ vào EPUB, không khôi phục ảnh từ xa trực tiếp. Việc xác minh UI import/restart còn chờ nên ảnh được giữ ở mức TODO riêng để tránh đổi hành vi tải khi luồng lõi chưa được kiểm tra trực tiếp.
+
 ## Mục tiêu
 
 Một trang truyện có thể gồm văn bản và hình minh họa. Khi xem trước hoặc bắt đầu tải, người dùng cần chọn:

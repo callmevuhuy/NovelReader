@@ -54,8 +54,14 @@ async function resolvePublicAddress(hostname) {
   return publicAddress;
 }
 
-function requestText(rawUrl, options = {}, retries = 2, redirects = 0) {
-  return new Promise((resolve, reject) => {
+function requestText(rawUrl, options = {}, retries = 2, redirects = 0, deadlineAt) {
+  const deadline = deadlineAt || Date.now() + (options.totalTimeout || REQUEST_TIMEOUT_MS);
+  const timeoutError = () => new Error('Request exceeded its total time limit.');
+  if (Date.now() >= deadline) return Promise.reject(timeoutError());
+
+  let request;
+  let timedOut = false;
+  const operation = new Promise((resolve, reject) => {
     (async () => {
       let parsed;
       try {
@@ -64,12 +70,16 @@ function requestText(rawUrl, options = {}, retries = 2, redirects = 0) {
           throw new Error('Only public HTTP/HTTPS URLs without embedded credentials are allowed.');
         }
         const address = await resolvePublicAddress(parsed.hostname);
+        if (timedOut || Date.now() >= deadline) throw timeoutError();
         const transport = parsed.protocol === 'https:' ? https : http;
-        const request = transport.request(parsed, {
+        const requestTimeout = Math.min(options.timeout || REQUEST_TIMEOUT_MS, deadline - Date.now());
+        request = transport.request(parsed, {
           method: options.method || 'GET',
           headers: options.headers || {},
-          timeout: options.timeout || REQUEST_TIMEOUT_MS,
-          lookup: (_hostname, _lookupOptions, callback) => callback(null, address.address, address.family)
+          timeout: requestTimeout,
+          lookup: (_hostname, lookupOptions, callback) => lookupOptions.all
+            ? callback(null, [address])
+            : callback(null, address.address, address.family)
         }, response => {
           const status = response.statusCode || 0;
           if (status >= 300 && status < 400 && response.headers.location) {
@@ -81,7 +91,7 @@ function requestText(rawUrl, options = {}, retries = 2, redirects = 0) {
               nextOptions.method = 'GET';
               delete nextOptions.body;
             }
-            return resolve(requestText(destination, nextOptions, retries, redirects + 1));
+            return resolve(requestText(destination, nextOptions, retries, redirects + 1, deadline));
           }
           if (status === 403 || status === 429) {
             response.resume();
@@ -105,11 +115,14 @@ function requestText(rawUrl, options = {}, retries = 2, redirects = 0) {
           response.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
         });
 
-        request.on('timeout', () => request.destroy(new Error('Request timed out after 20s.')));
+        request.on('timeout', () => request.destroy(new Error(`Request timed out after ${requestTimeout}ms.`)));
         request.on('error', async error => {
+          if (timedOut) return reject(timeoutError());
           if (retries > 0 && ['ECONNRESET', 'ETIMEDOUT', 'EPIPE'].includes(error.code)) {
+            if (Date.now() + 1000 >= deadline) return reject(timeoutError());
             await new Promise(done => setTimeout(done, 1000));
-            try { resolve(await requestText(rawUrl, options, retries - 1, redirects)); }
+            if (timedOut || Date.now() >= deadline) return reject(timeoutError());
+            try { resolve(await requestText(rawUrl, options, retries - 1, redirects, deadline)); }
             catch (retryError) { reject(retryError); }
           } else reject(error);
         });
@@ -120,6 +133,16 @@ function requestText(rawUrl, options = {}, retries = 2, redirects = 0) {
       }
     })();
   });
+
+  let timer;
+  const timeout = new Promise((resolve, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      if (request) request.destroy(timeoutError());
+      reject(timeoutError());
+    }, deadline - Date.now());
+  });
+  return Promise.race([operation, timeout]).finally(() => clearTimeout(timer));
 }
 
 module.exports = { requestText, isPublicAddress };

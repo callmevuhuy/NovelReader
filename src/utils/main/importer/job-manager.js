@@ -210,14 +210,7 @@ class NovelJobManager {
               contentHtml: fetched.contentHtml,
             });
 
-            // Update in-memory manifest state as well
-            const chapIdx = manifest.chapters.findIndex(c => c.index === item.index);
-            if (chapIdx !== -1) {
-              manifest.chapters[chapIdx].status = 'completed';
-              manifest.chapters[chapIdx].title = fetched.title || item.title;
-              manifest.chapters[chapIdx].charCount = fetched.charCount || 0;
-            }
-            manifest.totalDownloaded = manifest.chapters.filter(c => c.status === 'completed').length;
+            Object.assign(manifest, this.storage.loadManifest(bookId));
 
             jobState.completed += 1;
           } catch (err) {
@@ -225,6 +218,7 @@ class NovelJobManager {
             jobState.error = err.message;
 
             // Mark as failed in manifest
+            Object.assign(manifest, this.storage.loadManifest(bookId));
             const idx = manifest.chapters.findIndex(c => c.index === item.index);
             if (idx !== -1) {
               manifest.chapters[idx].status = 'failed';
@@ -255,9 +249,12 @@ class NovelJobManager {
           return;
         }
 
-        jobState.status = 'completed';
         const finalManifest = this.storage.loadManifest(bookId) || manifest;
-        finalManifest.status = 'completed';
+        const hasFailures = finalManifest.chapters.some(c =>
+          c.index >= startIdx && c.index <= maxIdx && c.status === 'failed'
+        );
+        jobState.status = hasFailures ? 'error' : 'completed';
+        finalManifest.status = jobState.status;
         this.storage.saveManifest(bookId, finalManifest);
         this.activeJobs.set(bookId, jobState);
       } catch (fatalErr) {

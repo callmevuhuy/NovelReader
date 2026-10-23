@@ -128,7 +128,7 @@ All automated test suites can be run from `X:\`:
   ```
 
 - **Stage 3 Pilot (Polite Sequential Downloading):**
-  Tests sequential polite downloading of chapters 1-4 with delay and SHA-256 checksums:
+  Legacy pilot downloads chapters 2-4 and writes to configured novel storage; run only with isolated test storage and authorization for those chapter requests:
   ```powershell
   node test-data/run-stage3-pilot.js
   ```
@@ -136,13 +136,51 @@ All automated test suites can be run from `X:\`:
 - **Stage 4 Verification (EPUB Export & 1,000-Chapter Benchmark):**
   Tests EPUB export, application library database import, re-export, and ~1,000-chapter performance benchmark:
   ```powershell
-  npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage4-acceptance.js
+  npx cross-env ELECTRON_RUN_AS_NODE=1 electron tests/stage4-acceptance.js
   ```
 
 - **Stage 5 Robustness Verification (Fault Tolerance & Error Recovery):**
   Tests handling of corrupted manifests, corrupted chapter files, missing directories, atomic write safety, job resume, and partial export resilience:
   ```powershell
-  node test-data/test-stage5-robustness.js
+  npx cross-env ELECTRON_RUN_AS_NODE=1 electron test-data/test-stage5-robustness.js
+  ```
+
+- **TXT Charset Regression:**
+  Verifies UTF-8 Vietnamese text wins over stale legacy charset metadata while non-UTF-8 text retains its fallback charset:
+  ```powershell
+  node tests/text-charset.js
+  ```
+
+- **Importer Failure & Recovery Regression:**
+  Simulates a failed chapter, verifies completed chapter checksums/paths survive, resumes from a fresh manager instance without re-fetching completed chapters, and rejects tampered chapter content:
+  ```powershell
+  node tests/job-manager-failures.js
+  ```
+
+- **HTTP Total Timeout Regression:**
+  Verifies a stalled DNS lookup is bounded by the total request deadline and Generic inspection shares one deadline across its requests:
+  ```powershell
+  node tests/safe-http-timeout.js
+  node tests/generic-inspection-timeout.js
+  ```
+
+- **Manifest Reinspection Regression:**
+  Verifies completed chapter data stays associated with the same URL/index after the source inserts, removes, or reorders chapters:
+  ```powershell
+  node tests/manifest-reinspection.js
+  ```
+
+- **Pause / Atomic Write Failure Regressions:**
+  Checks pause while a request is active or during the inter-chapter delay, and verifies a failed manifest replacement preserves old data and cleans up the temporary file:
+  ```powershell
+  node tests/job-pause.js
+  node tests/novel-storage-write-failure.js
+  ```
+
+- **Adapter HTML Sanitization Regression:**
+  Verifies scraped markup cannot carry executable tags/attributes into saved or previewed chapter HTML:
+  ```powershell
+  node tests/adapter-sanitization.js
   ```
 
 - **Reader Wheel Navigation Regression:**
@@ -154,6 +192,9 @@ All automated test suites can be run from `X:\`:
 ---
 
 ## 6. Future Roadmap & TODOs
+
+### QA findings from 2026-10-24
+The current open QA and handoff actions are consolidated in [`Given Docs/TODO/TODO_active.md`](Given%20Docs/TODO/TODO_active.md); archived QA/review evidence is under [`Given Docs/TODO/Completed/`](Given%20Docs/TODO/Completed/). The TODO index is [`Given Docs/TODO/README.md`](Given%20Docs/TODO/README.md). Stage 2 writes only under a temporary `test-data/stage2-*` directory and cleans it after the run.
 
 ### TODO: Client-Side Rendered Light Novel Adapter (`docln.net` / Hako)
 *Full detailed technical specification and roadmap document:* [`Given Docs/TODO/TODO_lightnovel.md`](Given%20Docs/TODO/TODO_lightnovel.md)

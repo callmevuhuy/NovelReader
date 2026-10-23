@@ -9,6 +9,7 @@ import {
 } from "../assets/lib/kookit-extra-browser.min";
 import Book from "../models/Book";
 import BookUtil from "./file/bookUtil";
+import getTextCharset from "./file/textCharset";
 import * as Kookit from "../assets/lib/kookit.min";
 import DatabaseService from "./storage/databaseService";
 import packageJson from "../../package.json";
@@ -752,7 +753,10 @@ export const preCacheAllBooks = async (bookList: Book[]) => {
       {
         format: selectedBook.format,
         readerMode: "",
-        charset: selectedBook.charset,
+        charset:
+          selectedBook.format.toLowerCase() === "txt"
+            ? getTextCharset(result, selectedBook.charset)
+            : selectedBook.charset,
         animation: ConfigService.getReaderConfig("animation") || "none",
         convertChinese: ConfigService.getReaderConfig("convertChinese"),
         bookLayout: ConfigService.getReaderConfig("bookLayout") || "",
