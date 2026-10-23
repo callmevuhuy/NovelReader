@@ -65,6 +65,10 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
 
 ### Nhật ký handoff
 
+- 2026-10-23 — Người dùng làm rõ GitHub repo `callmevuhuy/NovelReader` là repo `BookReader` vừa được đổi tên, xác nhận push toàn bộ project hiện tại cùng các TODO/issue mới lên GitHub và để các bản phát hành trong `dist/` lại cho đợt sau. Đã xác minh `main` trên repo mới đang ở commit `ba63adb`, khớp với điểm `origin/main` local; local có commit TODO rà soát `b85f34e` và hai TODO mới chưa commit. Sẽ đổi URL `origin` sang repo mới, commit hai TODO mới cùng cập nhật handoff, rồi push `main`; không đưa `dist/` lên Releases.
+
+- 2026-10-23 — Người dùng yêu cầu tư vấn cách giảm dung lượng project local, chọn nội dung đưa lên repo GitHub `callmevuhuy/NovelReader` và giữ nội dung phát sinh cục bộ; hỏi hướng tối ưu RAM dựa trên ảnh Task Manager; đồng thời ghi nhận hai TODO sản phẩm mới: cuộn khi đọc nhảy trang quá nhạy và tùy chọn tải/lưu ảnh cùng văn bản với xử lý lỗi ảnh. Đã ghi chi tiết tại `Given Docs/TODO/TODO_reader_scroll.md` và `Given Docs/TODO/TODO_novel_images.md`. Cần lưu ý repo local đang có remote `origin` trỏ `callmevuhuy/BookReader`, khác URL người dùng đưa; chưa đổi remote hoặc push. Rà soát dung lượng cục bộ: `node_modules` khoảng 1.17 GB và `dist` khoảng 706 MB là phần lớn dung lượng; cả hai đã được `.gitignore` loại khỏi Git. Ảnh Task Manager thể hiện tổng khoảng 816 MB cho 5 process Novel Reader; cần profile trước khi chọn thay đổi tối ưu.
+
 - 2026-10-23 — Người dùng yêu cầu rà soát tổng thể project (không làm TODO), ghi các gợi ý cải tiến vào `Given Docs/TODO/TODO_project_review.md`, giữ nguyên trạng thái file ngoài các tài liệu được yêu cầu, commit toàn bộ thay đổi có sẵn và mới, rồi so sánh TODO để đề xuất thứ tự ưu tiên. Đánh giá tĩnh đã xác định các nhóm cần xem xét: an toàn URL/SSRF, ghép manifest theo index/URL, race khi pause/resume và phục hồi job, tính nguyên tử/checksum của lưu trữ, metadata phát hành và liên kết tài liệu. Chưa triển khai mã cho các đề xuất.
 
 - 2026-10-22 — Tạo bản bàn giao ban đầu từ prompt, workflow và trạng thái Giai đoạn 0.
