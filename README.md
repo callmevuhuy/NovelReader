@@ -145,6 +145,12 @@ All automated test suites can be run from `X:\`:
   node test-data/test-stage5-robustness.js
   ```
 
+- **Reader Wheel Navigation Regression:**
+  Verifies that a single ordinary wheel tick does not turn a page, accumulated input turns at most once per gesture, and line/page wheel units are normalized:
+  ```powershell
+  node test-data/verify-wheel-navigation.js
+  ```
+
 ---
 
 ## 6. Future Roadmap & TODOs

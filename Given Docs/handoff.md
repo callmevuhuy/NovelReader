@@ -1,6 +1,6 @@
 # Handoff dự án Novel Reader
 
-**Cập nhật:** 2026-10-22  
+**Cập nhật:** 2026-10-23
 **Thư mục dự án:** `D:\VSCode\Project\For Fun\Novel Libary`  
 **Người tiếp nhận:** người dùng hoặc agent tiếp tục dự án
 
@@ -20,6 +20,8 @@ Xây dựng ứng dụng đọc sách Windows offline tên **Novel Reader**, d�
 - ZIP gốc `Koodo Reader/koodo-reader-2.4.6.zip` đã được xóa sạch sau khi dự án hoàn tất theo đúng chỉ đạo của người dùng; thư mục staging giải nén `Koodo Reader/koodo-reader-2.4.6` được giữ nguyên.
 
 ## 3. Quyết định và yêu cầu đã chốt
+
+- 2026-10-23 — Người dùng chốt tiếp tục xử lý P1 về cuộn trang đọc quá nhạy; yêu cầu chạy kiểm thử, dựng lại các bản phân phối trong `dist/`, kiểm tra app sau thay đổi, cập nhật TODO/handoff/tài liệu, commit và push GitHub. Đã xử lý: gom delta wheel theo hướng/nhịp thao tác (ngưỡng 180px, reset sau 260ms), giữ tối đa một page-turn cho một cử chỉ, giữ riêng Ctrl+wheel zoom, wheel ngang và chế độ scroll liên tục. Regression test đạt 10/10 assertion, Stage 5 robustness pass, `npm run build` thành công, electron-builder tạo installer/ZIP/Portable/win-unpacked; app đóng gói chạy liên tục 15 giây trong smoke-test ngoài sandbox. `npm test` không chạy được do sandbox chặn Jest realpath thư mục temp; không thêm dependency. Đã cập nhật TODO, README và workflow. Commit P0 `819b09b` sẽ được đẩy cùng P1; `dist/` được giữ local và không phát hành lên GitHub Releases.
 
 - Ứng dụng Windows trước; giao diện **chỉ tiếng Anh**; nội dung sách hỗ trợ đầy đủ Unicode tiếng Việt.
 - EPUB, PDF và TXT là định dạng bắt buộc; giữ các tính năng đọc cốt lõi như thư viện, mục lục, tìm kiếm, vị trí đọc, bookmark, highlight, ghi chú, theme/font/cỡ chữ/giãn dòng và sao lưu/khôi phục cục bộ.

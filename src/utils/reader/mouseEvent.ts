@@ -13,6 +13,11 @@ import {
 import Hammer from "hammerjs";
 import TTSUtil from "./ttsUtil";
 import {
+  createWheelNavigationState,
+  getWheelPageTurn,
+  normalizeWheelDelta,
+} from "./wheelNavigation";
+import {
   getShortcutConfig,
   isNextPageKey,
   isPrevPageKey,
@@ -200,6 +205,7 @@ const NAV_TAB_SHORTCUTS: Array<{
   { shortcut: "openToc", tab: "contents" },
 ];
 let lock = false; //prevent from clicking too fasts
+const wheelNavigationState = createWheelNavigationState();
 
 const arrowKeys = async (
   rendition: any,
@@ -507,6 +513,29 @@ export const bindHtmlEvent = (
     "wheel",
     async (event: any) => {
       if (handleZoomWheel(event, format, key, handleScale, renderBookFunc)) {
+        return;
+      }
+      if (
+        readerMode !== "scroll" &&
+        Math.abs(event.deltaX) === 0 &&
+        !isReadingAidMode(format, key)
+      ) {
+        event.preventDefault();
+        if (lock) return;
+        const pageTurn = getWheelPageTurn(
+          wheelNavigationState,
+          normalizeWheelDelta(
+            event.deltaY,
+            event.deltaMode,
+            doc.documentElement?.clientHeight || window.innerHeight || 800
+          ),
+          Date.now()
+        );
+        if (pageTurn === 0) return;
+        lock = true;
+        await mouseChrome(rendition, pageTurn);
+        handleLocation(key, rendition);
+        setTimeout(() => (lock = false), throttleTime);
         return;
       }
       // 阅读尺等辅助模式下滚轮完全接管为逐段导航，preventDefault 必须在
