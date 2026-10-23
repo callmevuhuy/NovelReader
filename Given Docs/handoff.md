@@ -65,6 +65,8 @@ Mỗi người hoặc agent đến sau **phải đọc `Given Docs/handoff.md` t
 
 ### Nhật ký handoff
 
+- 2026-10-23 — Người dùng yêu cầu rà soát tổng thể project (không làm TODO), ghi các gợi ý cải tiến vào `Given Docs/TODO/TODO_project_review.md`, giữ nguyên trạng thái file ngoài các tài liệu được yêu cầu, commit toàn bộ thay đổi có sẵn và mới, rồi so sánh TODO để đề xuất thứ tự ưu tiên. Đánh giá tĩnh đã xác định các nhóm cần xem xét: an toàn URL/SSRF, ghép manifest theo index/URL, race khi pause/resume và phục hồi job, tính nguyên tử/checksum của lưu trữ, metadata phát hành và liên kết tài liệu. Chưa triển khai mã cho các đề xuất.
+
 - 2026-10-22 — Tạo bản bàn giao ban đầu từ prompt, workflow và trạng thái Giai đoạn 0.
 - 2026-10-22 — Hoàn tất Giai đoạn 1 (Bản đọc offline nền tảng). Cắt bỏ tính năng online/pro/sync, chuyển giao diện sang tiếng Anh duy nhất, cập nhật nhận diện Novel Reader, xác minh lưu trữ SQLite và hiển thị Unicode tiếng Việt trên 9 tác phẩm thử nghiệm. Cập nhật README.md và commit mã nguồn `1d24c5c`. Sẵn sàng chờ xác nhận để vào Giai đoạn 2.
 - 2026-10-22 — Hoàn tất Giai đoạn 2 (Mô hình dữ liệu và giao diện nhập truyện). Xây dựng BaseAdapter, TruyenSac adapter, NovelStorage (manifest v1.0.0, chapters JSON), NovelJobManager (tuần tự, delay, pause/resume, phục hồi job), IPC bridge và giao diện React NovelImporter. Tải và lưu trữ thành công dữ liệu Chương 1 "12 Nữ Thần" vào `D:\Ebook\Novel Reader\12-nu-than\` (154 đoạn văn, 20.529 ký tự có dấu tiếng Việt). Kiểm thử tự động và build thành công 100%. Sẵn sàng chờ xác nhận để sang Giai đoạn 3 (Pilot).
