@@ -2,6 +2,18 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+function atomicWriteFile(filePath, contents) {
+  const tmpPath = `${filePath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  try {
+    fs.writeFileSync(tmpPath, contents, { encoding: 'utf8', flag: 'wx' });
+    // Rename within the same directory so the final replacement is atomic on supported filesystems.
+    fs.renameSync(tmpPath, filePath);
+  } catch (error) {
+    try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) {}
+    throw error;
+  }
+}
+
 class NovelStorage {
   constructor(baseDir = 'D:\\Ebook\\Novel Reader') {
     this.baseDir = baseDir;
@@ -57,14 +69,8 @@ class NovelStorage {
       fs.mkdirSync(novelDir, { recursive: true });
     }
     const manifestPath = this.getManifestPath(bookId);
-    const tmpPath = `${manifestPath}.tmp`;
     manifest.updatedAt = Date.now();
-
-    fs.writeFileSync(tmpPath, JSON.stringify(manifest, null, 2), 'utf8');
-    if (fs.existsSync(manifestPath)) {
-      fs.unlinkSync(manifestPath);
-    }
-    fs.renameSync(tmpPath, manifestPath);
+    atomicWriteFile(manifestPath, JSON.stringify(manifest, null, 2));
     return manifest;
   }
 
@@ -80,8 +86,6 @@ class NovelStorage {
 
     const fileName = this.formatChapterFileName(chapterData.index);
     const filePath = path.join(chaptersDir, fileName);
-    const tmpPath = `${filePath}.tmp`;
-
     // Compute checksum
     const sha256 = crypto.createHash('sha256').update(chapterData.contentHtml || '', 'utf8').digest('hex');
     const record = {
@@ -90,11 +94,7 @@ class NovelStorage {
       fetchedAt: chapterData.fetchedAt || Date.now(),
     };
 
-    fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2), 'utf8');
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-    }
-    fs.renameSync(tmpPath, filePath);
+    atomicWriteFile(filePath, JSON.stringify(record, null, 2));
 
     // Update manifest entry
     let manifest = this.loadManifest(bookId);
@@ -133,7 +133,12 @@ class NovelStorage {
     }
     try {
       const data = fs.readFileSync(filePath, 'utf8');
-      return JSON.parse(data);
+      const record = JSON.parse(data);
+      if (record.checksum) {
+        const actual = `sha256:${crypto.createHash('sha256').update(record.contentHtml || '', 'utf8').digest('hex')}`;
+        if (actual !== record.checksum) throw new Error('Chapter checksum mismatch.');
+      }
+      return record;
     } catch (e) {
       console.error(`Error loading chapter ${chapterIndex} for ${bookId}:`, e);
       return null;

@@ -17,7 +17,7 @@
   - Multi-source adapter architecture: dedicated `TruyenSacAdapter` alongside a powerful `GenericNovelAdapter` supporting WordPress Madara themes (dynamic AJAX chapter fetching), common web novel CMSs, and standard HTML TOC structures without content encryption.
   - Inspect novel URLs, view cover/author/description metadata, and preview chapter listings.
   - Download chapters sequentially with customizable polite delays ($\ge 1.0$s) to respect server resources.
-  - Fault-tolerant background job manager: pause/resume jobs, auto-recovery on restart, atomic file writes with SHA-256 verification.
+  - Sequential background jobs with pause/resume; interrupted jobs can be resumed manually after restart. Manifest and chapter writes use same-directory temporary files and chapter checksums are verified when loaded.
   - Direct EPUB3 export with clean semantic formatting and single-click integration into the local Novel Reader library.
 
 ---
@@ -142,7 +142,7 @@ All automated test suites can be run from `X:\`:
 - **Stage 5 Robustness Verification (Fault Tolerance & Error Recovery):**
   Tests handling of corrupted manifests, corrupted chapter files, missing directories, atomic write safety, job resume, and partial export resilience:
   ```powershell
-  node "C:\Users\Vux\.gemini\antigravity-cli\brain\d778c775-ea47-4c47-850f-9bf687f1630d\scratch\verify-stage5-robustness.js"
+  node test-data/test-stage5-robustness.js
   ```
 
 ---
@@ -150,7 +150,7 @@ All automated test suites can be run from `X:\`:
 ## 6. Future Roadmap & TODOs
 
 ### TODO: Client-Side Rendered Light Novel Adapter (`docln.net` / Hako)
-*Full detailed technical specification and roadmap document:* [`Given Docs/TODO_lightnovel.md`](file:///D:/VSCode/Project/For%20Fun/Novel%20Libary/Given%20Docs/TODO_lightnovel.md)
+*Full detailed technical specification and roadmap document:* [`Given Docs/TODO/TODO_lightnovel.md`](Given%20Docs/TODO/TODO_lightnovel.md)
 
 - **Problem Analysis:**
   1. **DNS Sinkholing:** Vietnamese ISPs redirect `docln.net` queries to loopback (`127.0.0.1`), causing `ERR_CONNECTION_REFUSED` unless public DNS (8.8.8.8 / 1.1.1.1) or DoH is used.
@@ -164,7 +164,7 @@ All automated test suites can be run from `X:\`:
   - Enforce polite throttled intervals ($\ge 2.0$s) between chapter navigations.
 
 ### TODO: Archive of Our Own (AO3) Adapter (`archiveofourown.org`)
-*Full detailed technical specification and roadmap document:* [`Given Docs/TODO_ao3.md`](file:///D:/VSCode/Project/For%20Fun/Novel%20Libary/Given%20Docs/TODO_ao3.md)
+*Full detailed technical specification and roadmap document:* [`Given Docs/TODO/TODO_ao3.md`](Given%20Docs/TODO/TODO_ao3.md)
 
 - **Problem Analysis:**
   1. **Cloudflare Bot Challenge ("Shields are up!"):** Server returns HTTP 403 on direct HTTP requests.

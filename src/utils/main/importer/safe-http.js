@@ -1,0 +1,125 @@
+const http = require('http');
+const https = require('https');
+const dns = require('dns').promises;
+const net = require('net');
+const { URL } = require('url');
+
+const MAX_REDIRECTS = 5;
+const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
+const REQUEST_TIMEOUT_MS = 20000;
+
+function isPublicAddress(address) {
+  const family = net.isIP(address);
+  if (family === 4) {
+    const octets = address.split('.').map(Number);
+    const [a, b, c] = octets;
+    return !(a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && (b === 0 || b === 168)) ||
+      (a === 198 && (b === 18 || b === 19 || b === 51) ) ||
+      (a === 203 && b === 0 && c === 113));
+  }
+  if (family === 6) {
+    const normalized = address.toLowerCase();
+    const first = parseInt(normalized.split(':')[0] || '0', 16);
+    return first >= 0x2000 && first <= 0x3fff &&
+      !normalized.startsWith('2001:db8:') &&
+      !normalized.startsWith('2001:10:') &&
+      !normalized.startsWith('2002:');
+  }
+  return false;
+}
+
+async function resolvePublicAddress(hostname) {
+  const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (normalized === 'localhost' || normalized.endsWith('.localhost') ||
+      normalized.endsWith('.local') || normalized.endsWith('.internal')) {
+    throw new Error('Local and internal network URLs are not allowed.');
+  }
+
+  const literalFamily = net.isIP(normalized);
+  if (literalFamily) {
+    if (!isPublicAddress(normalized)) throw new Error('Private or reserved IP addresses are not allowed.');
+    return { address: normalized, family: literalFamily };
+  }
+
+  const addresses = await dns.lookup(normalized, { all: true, verbatim: true });
+  const publicAddress = addresses.find(item => item.family === 4 && isPublicAddress(item.address)) ||
+    addresses.find(item => item.family === 6 && isPublicAddress(item.address));
+  if (!publicAddress || addresses.some(item => !isPublicAddress(item.address))) {
+    throw new Error('URL host does not resolve exclusively to public IP addresses.');
+  }
+  return publicAddress;
+}
+
+function requestText(rawUrl, options = {}, retries = 2, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    (async () => {
+      let parsed;
+      try {
+        parsed = new URL(rawUrl);
+        if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
+          throw new Error('Only public HTTP/HTTPS URLs without embedded credentials are allowed.');
+        }
+        const address = await resolvePublicAddress(parsed.hostname);
+        const transport = parsed.protocol === 'https:' ? https : http;
+        const request = transport.request(parsed, {
+          method: options.method || 'GET',
+          headers: options.headers || {},
+          timeout: options.timeout || REQUEST_TIMEOUT_MS,
+          lookup: (_hostname, _lookupOptions, callback) => callback(null, address.address, address.family)
+        }, response => {
+          const status = response.statusCode || 0;
+          if (status >= 300 && status < 400 && response.headers.location) {
+            response.resume();
+            if (redirects >= MAX_REDIRECTS) return reject(new Error('Too many redirects; request stopped.'));
+            const destination = new URL(response.headers.location, parsed).href;
+            const nextOptions = { ...options };
+            if ([301, 302, 303].includes(status) && nextOptions.method && nextOptions.method !== 'GET') {
+              nextOptions.method = 'GET';
+              delete nextOptions.body;
+            }
+            return resolve(requestText(destination, nextOptions, retries, redirects + 1));
+          }
+          if (status === 403 || status === 429) {
+            response.resume();
+            return reject(new Error(`Blocked by server: HTTP ${status}. Operation stopped.`));
+          }
+          if (status !== 200) {
+            response.resume();
+            return reject(new Error(`Server returned HTTP ${status} for ${parsed.href}`));
+          }
+
+          const chunks = [];
+          let size = 0;
+          response.on('data', chunk => {
+            size += chunk.length;
+            if (size > (options.maxBytes || MAX_RESPONSE_BYTES)) {
+              request.destroy(new Error('Response exceeded the 10 MB safety limit.'));
+              return;
+            }
+            chunks.push(chunk);
+          });
+          response.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+        });
+
+        request.on('timeout', () => request.destroy(new Error('Request timed out after 20s.')));
+        request.on('error', async error => {
+          if (retries > 0 && ['ECONNRESET', 'ETIMEDOUT', 'EPIPE'].includes(error.code)) {
+            await new Promise(done => setTimeout(done, 1000));
+            try { resolve(await requestText(rawUrl, options, retries - 1, redirects)); }
+            catch (retryError) { reject(retryError); }
+          } else reject(error);
+        });
+        if (options.body) request.write(options.body);
+        request.end();
+      } catch (error) {
+        reject(error);
+      }
+    })();
+  });
+}
+
+module.exports = { requestText, isPublicAddress };

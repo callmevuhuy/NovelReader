@@ -2,7 +2,16 @@
 
 **Ngày rà soát:** 2026-10-23  
 **Phạm vi:** Đánh giá tĩnh mã nguồn, cấu hình, tài liệu và trạng thái Git. Không chạy app/test để tránh làm thay đổi trạng thái file hiện có. Không đánh giá hoặc triển khai các TODO tính năng khác.  
-**Trạng thái:** Đề xuất; chưa có mục nào được triển khai.
+**Trạng thái:** Đã triển khai các thay đổi P0 trong source và tài liệu ngày 2026-10-23; chưa chạy test/build trong lượt này, cần kiểm chứng trước phát hành.
+
+## Kết quả P0 ngày 2026-10-23
+
+- [x] Dùng chung HTTP client có chặn địa chỉ private/reserved sau DNS resolution, ghim IP đã kiểm tra cho kết nối, giới hạn redirect, response 10 MB và timeout; adapter TruyenSac chỉ nhận đúng hostname `truyensac.buzz` và subdomain của nó.
+- [x] Ghép manifest theo URL/ID/index an toàn; chỉ giữ trạng thái completed khi chapter file đọc được và checksum hợp lệ.
+- [x] Chặn tạo job thứ hai khi job cùng truyện đang tải hoặc đang pause; sau restart, job dở hiển thị `interrupted` và tiếp tục thủ công qua Resume.
+- [x] Ghi manifest/chapter qua file tạm duy nhất cùng thư mục và rename thay thế; xác minh checksum SHA-256 khi đọc chapter.
+- [x] Đồng bộ repository/publish metadata về repo NovelReader, sửa đường dẫn TODO và test Stage 5 trong README, bỏ tuyên bố tự phục hồi tự động.
+- [ ] Chạy bộ kiểm thử/build và kiểm tra thực tế resume sau restart; chưa kiểm tra vì lượt này chỉ làm thay đổi source/docs và yêu cầu không rebuild `dist/`.
 
 ## Ưu tiên 1 — An toàn URL và mạng của importer
 

@@ -11,7 +11,7 @@
     "node": ">=22.12.0",
     "npm": ">=6.0.0"
   },
-  "repository": "https://github.com/koodo-reader/koodo-reader",
+  "repository": "https://github.com/callmevuhuy/NovelReader",
   "private": false,
   "resolutions": {
     "@types/react": "^18.3.1",
@@ -160,8 +160,8 @@
     },
     "publish": {
       "provider": "github",
-      "repo": "koodo-reader",
-      "owner": "koodo-reader"
+      "repo": "NovelReader",
+      "owner": "callmevuhuy"
     },
     "npmRebuild": false,
     "buildDependenciesFromSource": false,

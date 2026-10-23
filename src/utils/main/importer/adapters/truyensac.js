@@ -1,5 +1,5 @@
-const https = require('https');
 const BaseAdapter = require('../adapter-base');
+const { requestText } = require('../safe-http');
 
 class TruyenSacAdapter extends BaseAdapter {
   constructor() {
@@ -15,39 +15,14 @@ class TruyenSacAdapter extends BaseAdapter {
     if (!url || typeof url !== 'string') return false;
     try {
       const parsed = new URL(url);
-      return parsed.hostname.includes('truyensac.buzz') || parsed.hostname.includes('truyensac.');
+      return parsed.hostname === 'truyensac.buzz' || parsed.hostname.endsWith('.truyensac.buzz');
     } catch (e) {
       return false;
     }
   }
 
   request(url) {
-    return new Promise((resolve, reject) => {
-      https.get(url, { headers: this.defaultHeaders }, (res) => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          let redirectUrl = res.headers.location;
-          if (!redirectUrl.startsWith('http')) {
-            const u = new URL(url);
-            redirectUrl = `${u.protocol}//${u.host}${redirectUrl}`;
-          }
-          return resolve(this.request(redirectUrl));
-        }
-
-        if (res.statusCode === 403 || res.statusCode === 429) {
-          return reject(new Error(`Blocked by server: HTTP ${res.statusCode}. Operation stopped.`));
-        }
-
-        if (res.statusCode !== 200) {
-          return reject(new Error(`Server returned HTTP ${res.statusCode}`));
-        }
-
-        let html = '';
-        res.on('data', chunk => html += chunk);
-        res.on('end', () => resolve(html));
-      }).on('error', (err) => {
-        reject(new Error(`Network request error: ${err.message}`));
-      });
-    });
+    return requestText(url, { headers: this.defaultHeaders });
   }
 
   /**

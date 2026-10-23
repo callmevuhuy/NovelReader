@@ -40,6 +40,8 @@ Cập nhật bảng này khi một giai đoạn đổi trạng thái (Chưa bắ
 
 _(Mỗi mục: ngày — giai đoạn — việc đã làm — kết quả/vấn đề. Thêm mới ở cuối.)_
 
+- 2026-10-23 — Theo lộ trình P0 đã được người dùng chốt, gia cố HTTP importer chống SSRF/private IP, giới hạn redirect/response/timeouts; sửa ghép manifest theo nhận dạng chương; chặn job trùng khi pause/resume và hiển thị job gián đoạn sau restart để tiếp tục thủ công; thay ghi file bằng temp file duy nhất + rename và kiểm tra SHA-256 khi load; cập nhật metadata repo/publish cùng README links/test path. Chưa chạy test/build; không rebuild hoặc sửa các artifact trong `dist/`. Chi tiết và mục còn cần xác minh tại `Given Docs/TODO/TODO_project_review.md`.
+
 - 2026-10-22 — Lập kế hoạch và chốt quyết định ban đầu.
 - 2026-10-22 — Giai đoạn 0: xác nhận Koodo đã cài là 2.4.6; tìm thấy tag upstream `v2.4.6` (release ghi commit `1fd0cc7`). Có sẵn Git 2.55.0, Node.js 24.21.0 và npm 11.19.0. Chưa tải source: `git ls-remote` không phân giải được `github.com`; chưa thể xác minh SHA đầy đủ hoặc khảo sát scripts/schema/import. Điều khoản TruyenSac đã xem nhưng không quy định rõ thu thập tự động; không truy cập được `robots.txt`, do đó chưa chạy spike HTTP và chưa tải chương. Ghi chi tiết tại `UPSTREAM.md` và `PERMISSION.md`. Giai đoạn 0 bị chặn, chờ kết nối nguồn và làm rõ căn cứ quyền.
 

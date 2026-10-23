@@ -60,47 +60,37 @@ class NovelJobManager {
       this.storage.saveManifest(info.bookId, manifest);
     } else {
       // Sync any new chapters or info
-      manifest.totalChapters = Math.max(manifest.totalChapters || 0, info.totalChapters || 0, info.chapters.length);
+      const existingChapters = manifest.chapters || [];
+      const byUrl = new Map(existingChapters.filter(c => c.url).map(c => [c.url, c]));
+      const byId = new Map(existingChapters.filter(c => c.id !== undefined && c.id !== null).map(c => [String(c.id), c]));
+      const byIndex = new Map(existingChapters.map(c => [Number(c.index), c]));
+      const used = new Set();
+      manifest.chapters = (info.chapters || []).map(infoChap => {
+        const sameUrl = infoChap.url && byUrl.get(infoChap.url);
+        const sameId = infoChap.id !== undefined && infoChap.id !== null && byId.get(String(infoChap.id));
+        const sameIndex = byIndex.get(Number(infoChap.index));
+        let previous = sameUrl || sameId || (sameIndex && (!sameIndex.url || !infoChap.url || sameIndex.url === infoChap.url) ? sameIndex : null);
+        if (previous && used.has(previous)) previous = null;
+        if (previous) used.add(previous);
 
-      // Merge newly inspected chapters with existing manifest chapters
-      const existingChaptersByIndex = new Map();
-      const existingChaptersByUrl = new Map();
-      (manifest.chapters || []).forEach(c => {
-        existingChaptersByIndex.set(c.index, c);
-        if (c.url) existingChaptersByUrl.set(c.url, c);
+        const contentValid = previous && Number(previous.index) === Number(infoChap.index) && previous.status === 'completed' &&
+          this.storage.loadChapter(info.bookId, previous.index);
+        const preserveCompleted = Boolean(contentValid);
+        return {
+          ...infoChap,
+          status: preserveCompleted ? 'completed' : 'pending',
+          checksum: preserveCompleted ? previous.checksum : null,
+          charCount: preserveCompleted ? previous.charCount : 0,
+          contentFile: preserveCompleted ? previous.contentFile : undefined,
+          updatedAt: preserveCompleted ? previous.updatedAt : undefined
+        };
       });
-
-      const mergedChapters = [];
-      const totalCount = Math.max((manifest.chapters || []).length, (info.chapters || []).length);
-
-      for (let i = 0; i < totalCount; i++) {
-        const infoChap = (info.chapters || [])[i];
-        const existingChap = (manifest.chapters || [])[i];
-
-        if (existingChap && existingChap.status === 'completed') {
-          mergedChapters.push({
-            ...existingChap,
-            title: existingChap.title || (infoChap ? infoChap.title : ''),
-            url: existingChap.url || (infoChap ? infoChap.url : '')
-          });
-        } else if (infoChap) {
-          mergedChapters.push({
-            index: infoChap.index,
-            id: infoChap.id,
-            title: infoChap.title,
-            url: infoChap.url,
-            status: existingChap ? existingChap.status : 'pending',
-            checksum: existingChap ? existingChap.checksum : null,
-            charCount: existingChap ? existingChap.charCount : 0,
-            contentFile: existingChap ? existingChap.contentFile : undefined,
-            updatedAt: existingChap ? existingChap.updatedAt : undefined
-          });
-        } else if (existingChap) {
-          mergedChapters.push(existingChap);
-        }
-      }
-
-      manifest.chapters = mergedChapters;
+      manifest.totalChapters = info.totalChapters || manifest.chapters.length;
+      manifest.totalDownloaded = manifest.chapters.filter(c => c.status === 'completed').length;
+      manifest.title = info.title || manifest.title;
+      manifest.author = info.author || manifest.author;
+      manifest.cover = info.cover || manifest.cover;
+      manifest.description = info.description || manifest.description;
       this.storage.saveManifest(info.bookId, manifest);
     }
 
@@ -149,7 +139,8 @@ class NovelJobManager {
       throw new Error(`No adapter available for ${manifest.url}`);
     }
 
-    if (this.activeJobs.has(bookId) && this.activeJobs.get(bookId).status === 'downloading') {
+    const currentJob = this.activeJobs.get(bookId);
+    if (currentJob && ['downloading', 'pausing'].includes(currentJob.status)) {
       return { status: 'already_running', bookId };
     }
 
@@ -198,6 +189,7 @@ class NovelJobManager {
             const pauseManifest = this.storage.loadManifest(bookId) || manifest;
             pauseManifest.status = 'paused';
             this.storage.saveManifest(bookId, pauseManifest);
+            this.activeJobs.set(bookId, jobState);
             return;
           }
 
@@ -245,6 +237,7 @@ class NovelJobManager {
               jobState.status = 'blocked';
               manifest.status = 'blocked';
               this.storage.saveManifest(bookId, manifest);
+              this.activeJobs.set(bookId, jobState);
               return;
             }
           }
@@ -253,16 +246,27 @@ class NovelJobManager {
           await new Promise(resolve => setTimeout(resolve, jobState.delayMs));
         }
 
+        if (jobState.shouldPause) {
+          jobState.status = 'paused';
+          const pauseManifest = this.storage.loadManifest(bookId) || manifest;
+          pauseManifest.status = 'paused';
+          this.storage.saveManifest(bookId, pauseManifest);
+          this.activeJobs.set(bookId, jobState);
+          return;
+        }
+
         jobState.status = 'completed';
         const finalManifest = this.storage.loadManifest(bookId) || manifest;
         finalManifest.status = 'completed';
         this.storage.saveManifest(bookId, finalManifest);
+        this.activeJobs.set(bookId, jobState);
       } catch (fatalErr) {
         jobState.status = 'error';
         jobState.error = fatalErr.message;
         const errManifest = this.storage.loadManifest(bookId) || manifest;
         errManifest.status = 'error';
         this.storage.saveManifest(bookId, errManifest);
+        this.activeJobs.set(bookId, jobState);
       }
     })();
 
@@ -291,7 +295,11 @@ class NovelJobManager {
       throw new Error(`Manifest not found for ${bookId}`);
     }
     // Find next uncompleted chapter
-    const nextChapter = manifest.chapters.find(c => c.status !== 'completed');
+    const active = this.activeJobs.get(bookId);
+    if (active && ['downloading', 'pausing'].includes(active.status)) {
+      return { status: 'already_running', bookId };
+    }
+    const nextChapter = (manifest.chapters || []).find(c => c.status !== 'completed');
     const startIdx = nextChapter ? nextChapter.index : 1;
     return this.startJob(bookId, startIdx, manifest.chapters.length, delayMs);
   }
@@ -308,7 +316,7 @@ class NovelJobManager {
 
     return {
       bookId,
-      status: manifest.status || 'idle',
+      status: manifest.status === 'downloading' || manifest.status === 'pausing' ? 'interrupted' : (manifest.status || 'idle'),
       total,
       completed,
       currentChapterIndex: completed > 0 ? completed : 0,

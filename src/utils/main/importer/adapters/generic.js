@@ -1,8 +1,7 @@
-const http = require('http');
-const https = require('https');
 const { URL } = require('url');
 const { JSDOM } = require('jsdom');
 const BaseAdapter = require('../adapter-base');
+const { requestText } = require('../safe-http');
 
 class GenericNovelAdapter extends BaseAdapter {
   constructor() {
@@ -32,65 +31,10 @@ class GenericNovelAdapter extends BaseAdapter {
    * Flexible HTTP/HTTPS request with automatic redirect resolution, timeout, and retry handling
    */
   request(url, options = {}, retries = 2) {
-    return new Promise((resolve, reject) => {
-      try {
-        const parsed = new URL(url);
-        const protocol = parsed.protocol === 'https:' ? https : http;
-        const method = options.method || 'GET';
-        const headers = { ...this.defaultHeaders, ...(options.headers || {}) };
-
-        const req = protocol.request(parsed, {
-          method,
-          headers,
-          timeout: 20000,
-        }, (res) => {
-          if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-            let redirectUrl = res.headers.location;
-            if (!redirectUrl.startsWith('http')) {
-              redirectUrl = new URL(redirectUrl, url).href;
-            }
-            return resolve(this.request(redirectUrl, options, retries));
-          }
-
-          if (res.statusCode === 403 || res.statusCode === 429) {
-            return reject(new Error(`Blocked by server: HTTP ${res.statusCode}. Operation stopped.`));
-          }
-
-          if (res.statusCode !== 200) {
-            return reject(new Error(`Server returned HTTP ${res.statusCode} for ${url}`));
-          }
-
-          let data = '';
-          res.on('data', chunk => data += chunk);
-          res.on('end', () => resolve(data));
-        });
-
-        req.on('error', async (err) => {
-          if (retries > 0 && (err.code === 'ECONNRESET' || err.message.includes('hang up') || err.code === 'ETIMEDOUT')) {
-            await new Promise(r => setTimeout(r, 1000));
-            try {
-              const retryRes = await this.request(url, options, retries - 1);
-              return resolve(retryRes);
-            } catch (retryErr) {
-              return reject(retryErr);
-            }
-          }
-          reject(new Error(`Network request failed: ${err.message}`));
-        });
-
-        req.on('timeout', () => {
-          req.destroy();
-          reject(new Error(`Request timed out after 20s: ${url}`));
-        });
-
-        if (options.body) {
-          req.write(options.body);
-        }
-        req.end();
-      } catch (err) {
-        reject(err);
-      }
-    });
+    return requestText(url, {
+      ...options,
+      headers: { ...this.defaultHeaders, ...(options.headers || {}) }
+    }, retries);
   }
 
   /**
