@@ -18,6 +18,14 @@
 
 ## Việc vừa hoàn tất và lưu trữ (2026-10-24)
 
+- [x] **Mở rộng chức năng Audio TTS Offline (Tùy chọn cho người dùng):**
+  - Động cơ Edge TTS WebSocket trực tiếp (`Sec-MS-GEC v2`), zero-bloat, không phụ thuộc Python.
+  - Thiết lập giọng đọc: Mặc định là **Hoài Mỹ** (`vi-VN-HoaiMyNeural`), tùy chọn thứ hai là **Nam Minh** (`vi-VN-NamMinhNeural`).
+  - Đã sinh và kiểm thử thành công cả 2 bản audio thực nghiệm cho Chương 1 bộ truyện "12 Nữ Thần" (`D:\Ebook\Novel Reader\12-nu-than\audio\`).
+  - Thiết kế và tích hợp UI đầu tiên:
+    - Nút `🎧 Audio Ch. 1` trên card truyện đã tải trong Data Importer.
+    - Thanh điều khiển Audio Toolbar bên trong modal đọc chương: chọn giọng đọc (Hoài Mỹ / Nam Minh), phát trực tiếp bằng trình phát audio HTML5 mượt mà (nghe offline hoàn toàn qua dataUrl), nút tạo audio theo yêu cầu cho các chương chưa có sẵn.
+  - Đã pass 100% test contract (`tests/test-tts-feature.js`) và regression tests.
 - [x] **Yêu cầu UI Data Importer & Background:** Thay thế `Export EPUB` bằng `Update Chapters`, cơ chế kép chống rủi ro file lock (kiểm tra active reader window và ghi đè nguyên tử .tmp + EBUSY guard), sửa tương phản Dark Mode `Download Location`, nhãn `SRC` và Basic Backgrounds (White/Dark/Revert). Toàn bộ chi tiết hồ sơ đã chuyển vào [`Completed/TODO_ui_importer_background.md`](Completed/TODO_ui_importer_background.md).
 
 ## Điều kiện đóng TODO
