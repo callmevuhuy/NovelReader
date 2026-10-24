@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const NovelJobManager = require('./job-manager');
+const edgeTts = require('./edge-tts-service');
 
 const manager = new NovelJobManager();
 let isRegistered = false;
@@ -421,6 +422,71 @@ function registerNovelImporterIpc() {
       manager.storage.setBaseDir(newDir);
       saveStoredBaseDir(manager.storage.baseDir);
       return { success: true, data: { baseDir: manager.storage.baseDir } };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('novel-get-audio-voices', async () => {
+    return {
+      success: true,
+      data: edgeTts.VOICES,
+      defaultVoice: edgeTts.DEFAULT_VOICE
+    };
+  });
+
+  ipcMain.handle('novel-get-chapter-audio', async (event, { bookId, chapterIndex, voice }) => {
+    try {
+      const selectedVoice = voice || edgeTts.DEFAULT_VOICE;
+      const found = manager.storage.findChapterAudio(bookId, chapterIndex, selectedVoice);
+      if (!found.exists) {
+        return { success: true, data: { exists: false, voice: selectedVoice } };
+      }
+      const buffer = fs.readFileSync(found.filePath);
+      const dataUrl = `data:audio/mp3;base64,${buffer.toString('base64')}`;
+      return {
+        success: true,
+        data: {
+          exists: true,
+          dataUrl,
+          fileName: found.fileName,
+          size: found.size,
+          durationSec: found.durationSec,
+          voice: selectedVoice
+        }
+      };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('novel-generate-chapter-audio', async (event, { bookId, chapterIndex, voice }) => {
+    try {
+      const selectedVoice = voice || edgeTts.DEFAULT_VOICE;
+      const chapterData = manager.storage.loadChapter(bookId, chapterIndex);
+      if (!chapterData) {
+        throw new Error(`Chapter ${chapterIndex} not found on disk.`);
+      }
+
+      const result = await edgeTts.synthesizeChapterAudio({
+        bookId,
+        chapterIndex,
+        chapterData,
+        voice: selectedVoice,
+        storage: manager.storage
+      });
+
+      // Also generate dataUrl to return directly so UI can immediately play
+      const buffer = fs.readFileSync(result.audioPath);
+      const dataUrl = `data:audio/mp3;base64,${buffer.toString('base64')}`;
+
+      return {
+        success: true,
+        data: {
+          ...result,
+          dataUrl
+        }
+      };
     } catch (err) {
       return { success: false, error: err.message };
     }

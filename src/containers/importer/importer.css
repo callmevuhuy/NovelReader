@@ -384,6 +384,31 @@
   font-style: italic;
 }
 
+/* Chapter Audio Toolbar */
+.importer-chapter-audio-toolbar {
+  padding: 10px 14px;
+  background: var(--input-bg, rgba(0, 0, 0, 0.03));
+  border-radius: 8px;
+  border: 1px solid var(--divider, rgba(0, 0, 0, 0.08));
+  margin-bottom: 12px;
+}
+
+.importer-voice-select {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border, #d9d9d9);
+  background: var(--panel-bg, #ffffff);
+  color: var(--text-color, #222222);
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+}
+
+.importer-voice-select:focus {
+  border-color: var(--link-color, #1890ff);
+}
+
 /* Dark Mode Theme Adjustments */
 :root[data-theme="dark"] .novel-importer-container {
   color: var(--text-color, #ebebeb);
@@ -445,4 +470,15 @@
 
 :root[data-theme="dark"] .importer-chapter-row:hover {
   background: var(--hover-bg, rgba(235, 235, 235, 0.05));
+}
+
+:root[data-theme="dark"] .importer-chapter-audio-toolbar {
+  background: var(--input-bg, rgba(235, 235, 235, 0.06));
+  border-color: var(--divider, rgba(255, 255, 255, 0.12));
+}
+
+:root[data-theme="dark"] .importer-voice-select {
+  background: var(--panel-bg, #2f3437);
+  color: var(--text-color, #ebebeb);
+  border-color: var(--divider, rgba(255, 255, 255, 0.2));
 }

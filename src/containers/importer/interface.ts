@@ -49,4 +49,14 @@ export interface NovelImporterState {
   selectedNovelForDetail: NovelManifest | null;
   viewingChapterContent: any | null;
   storageBaseDir?: string;
+  chapterAudio?: {
+    exists: boolean;
+    dataUrl?: string;
+    fileName?: string;
+    size?: number;
+    durationSec?: number;
+    voice?: string;
+  } | null;
+  selectedVoice?: string;
+  isGeneratingAudio?: boolean;
 }

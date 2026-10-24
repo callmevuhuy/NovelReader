@@ -24,6 +24,9 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
       selectedNovelForDetail: null,
       viewingChapterContent: null,
       storageBaseDir: 'D:\\Ebook\\Novel Reader',
+      chapterAudio: null,
+      selectedVoice: 'vi-VN-HoaiMyNeural',
+      isGeneratingAudio: false,
     };
   }
 
@@ -268,12 +271,76 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
         chapterIndex: index
       });
       if (res && res.success && res.data) {
-        this.setState({ viewingChapterContent: res.data });
+        this.setState({
+          viewingChapterContent: { ...res.data, bookId, index },
+          chapterAudio: null
+        });
+        this.checkChapterAudio(bookId, index, this.state.selectedVoice || 'vi-VN-HoaiMyNeural');
       } else {
         toast.error('Chapter not found on disk');
       }
     } catch (err: any) {
       toast.error(`Error: ${err.message}`);
+    }
+  };
+
+  checkChapterAudio = async (bookId: string, index: number, voice: string) => {
+    if (!isElectron || !window.electronAPI) return;
+    try {
+      const res = await window.electronAPI.invoke('novel-get-chapter-audio', {
+        bookId,
+        chapterIndex: index,
+        voice
+      });
+      if (res && res.success && res.data) {
+        this.setState({ chapterAudio: res.data });
+      }
+    } catch (err: any) {
+      console.error('Failed to check chapter audio:', err);
+    }
+  };
+
+  handleGenerateChapterAudio = async () => {
+    const { viewingChapterContent, selectedVoice } = this.state;
+    if (!viewingChapterContent || !isElectron || !window.electronAPI) return;
+    const voice = selectedVoice || 'vi-VN-HoaiMyNeural';
+    this.setState({ isGeneratingAudio: true });
+    const voiceLabel = voice.includes('NamMinh') ? 'Nam Minh' : 'Hoài Mỹ';
+    toast.loading(`Đang tạo audio (${voiceLabel})...`, { id: 'tts_generate' });
+    try {
+      const res = await window.electronAPI.invoke('novel-generate-chapter-audio', {
+        bookId: viewingChapterContent.bookId,
+        chapterIndex: viewingChapterContent.index,
+        voice
+      });
+      if (res && res.success && res.data) {
+        toast.success(`Tạo audio thành công: ${(res.data.sizeBytes / (1024 * 1024)).toFixed(1)} MB`, { id: 'tts_generate' });
+        this.setState({
+          chapterAudio: {
+            exists: true,
+            dataUrl: res.data.dataUrl,
+            fileName: res.data.fileName,
+            size: res.data.sizeBytes,
+            durationSec: res.data.durationSec,
+            voice
+          }
+        });
+      } else {
+        toast.error(`Tạo audio thất bại: ${res.error || 'Lỗi không xác định'}`, { id: 'tts_generate' });
+      }
+    } catch (err: any) {
+      toast.error(`Lỗi: ${err.message}`, { id: 'tts_generate' });
+    } finally {
+      this.setState({ isGeneratingAudio: false });
+    }
+  };
+
+  handleChangeVoice = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newVoice = e.target.value;
+    this.setState({ selectedVoice: newVoice });
+    const { viewingChapterContent } = this.state;
+    if (viewingChapterContent) {
+      this.checkChapterAudio(viewingChapterContent.bookId, viewingChapterContent.index, newVoice);
     }
   };
 
@@ -365,7 +432,21 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
   };
 
   render() {
-    const { activeTab, inputUrl, isInspecting, inspectResult, startChapter, endChapter, requestDelay, jobState, savedNovels, viewingChapterContent } = this.state;
+    const {
+      activeTab,
+      inputUrl,
+      isInspecting,
+      inspectResult,
+      startChapter,
+      endChapter,
+      requestDelay,
+      jobState,
+      savedNovels,
+      viewingChapterContent,
+      chapterAudio,
+      selectedVoice,
+      isGeneratingAudio
+    } = this.state;
     const isCollapsed = this.props.isCollapsed;
 
     return (
@@ -687,6 +768,14 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                     </button>
                     <button
                       className="importer-btn-secondary"
+                      style={{ borderColor: '#722ed1', color: '#722ed1' }}
+                      title="Nghe audio hoặc đọc Chương 1"
+                      onClick={() => this.handleViewChapter(novel.bookId, 1)}
+                    >
+                      🎧 Audio Ch. 1
+                    </button>
+                    <button
+                      className="importer-btn-secondary"
                       style={{ background: '#fa8c16', color: '#fff', borderColor: '#fa8c16' }}
                       title="Update newly downloaded chapters into existing Library book"
                       onClick={() => this.handleUpdateChapters(novel.bookId)}
@@ -736,33 +825,74 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
               justifyContent: 'center',
               zIndex: 9999
             }}
-            onClick={() => this.setState({ viewingChapterContent: null })}
+            onClick={() => this.setState({ viewingChapterContent: null, chapterAudio: null })}
           >
             <div
               style={{
-                width: '700px',
-                maxHeight: '80vh',
-                backgroundColor: '#ffffff',
-                borderRadius: '10px',
+                width: '760px',
+                maxHeight: '85vh',
+                backgroundColor: 'var(--panel-bg, #ffffff)',
+                borderRadius: '12px',
                 padding: '24px',
                 overflowY: 'auto',
                 boxShadow: '0 8px 30px rgba(0,0,0,0.3)',
-                color: '#333'
+                color: 'var(--text-color, #333)'
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>
-                <h3 style={{ margin: 0, fontSize: '18px', color: '#1890ff' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', borderBottom: '1px solid var(--divider, #eee)', paddingBottom: '12px' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', color: 'var(--link-color, #1890ff)' }}>
                   {viewingChapterContent.title}
                 </h3>
                 <button
                   className="importer-btn-secondary"
-                  onClick={() => this.setState({ viewingChapterContent: null })}
+                  onClick={() => this.setState({ viewingChapterContent: null, chapterAudio: null })}
                 >
                   Close
                 </button>
               </div>
-              <div style={{ fontSize: '12px', color: '#888', marginBottom: '16px' }}>
+
+              {/* Audio Toolbar */}
+              <div className="importer-chapter-audio-toolbar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', width: '100%' }}>
+                  <span style={{ fontWeight: 600, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    🎧 Giọng đọc:
+                  </span>
+                  <select
+                    className="importer-voice-select"
+                    value={selectedVoice}
+                    onChange={this.handleChangeVoice}
+                    disabled={isGeneratingAudio}
+                  >
+                    <option value="vi-VN-HoaiMyNeural">Hoài Mỹ (Nữ - Mặc định)</option>
+                    <option value="vi-VN-NamMinhNeural">Nam Minh (Nam)</option>
+                  </select>
+
+                  {chapterAudio && chapterAudio.exists ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '300px' }}>
+                      <audio
+                        controls
+                        src={chapterAudio.dataUrl}
+                        style={{ height: '34px', flex: 1 }}
+                      />
+                      <span style={{ fontSize: '11px', color: 'var(--text-weak, #888)', whiteSpace: 'nowrap' }}>
+                        {chapterAudio.size ? `${(chapterAudio.size / (1024 * 1024)).toFixed(1)} MB` : ''}
+                      </span>
+                    </div>
+                  ) : (
+                    <button
+                      className="importer-btn-primary"
+                      style={{ padding: '6px 16px', fontSize: '13px', background: '#722ed1', borderColor: '#722ed1' }}
+                      onClick={this.handleGenerateChapterAudio}
+                      disabled={isGeneratingAudio}
+                    >
+                      {isGeneratingAudio ? '⏳ Đang tổng hợp audio...' : `⚡ Tạo Audio (${selectedVoice === 'vi-VN-NamMinhNeural' ? 'Nam Minh' : 'Hoài Mỹ'})`}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ fontSize: '12px', color: 'var(--text-weak, #888)', margin: '14px 0 16px 0' }}>
                 {viewingChapterContent.charCount} characters | Checksum: {viewingChapterContent.checksum}
               </div>
               <div

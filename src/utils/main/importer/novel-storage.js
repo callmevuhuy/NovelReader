@@ -45,6 +45,43 @@ class NovelStorage {
     return path.join(this.getNovelDir(bookId), 'chapters');
   }
 
+  getAudioDir(bookId) {
+    return path.join(this.getNovelDir(bookId), 'audio');
+  }
+
+  findChapterAudio(bookId, chapterIndex, voice) {
+    const audioDir = this.getAudioDir(bookId);
+    if (!fs.existsSync(audioDir)) return { exists: false };
+
+    const padIdx = String(chapterIndex).padStart(4, '0');
+    const isMale = voice && voice.includes('NamMinh');
+    const preferredName = isMale ? `${padIdx}_namminh.mp3` : `${padIdx}_hoaimy.mp3`;
+
+    const candidates = [
+      path.join(audioDir, preferredName),
+      path.join(audioDir, `${padIdx}.mp3`),
+      path.join(audioDir, isMale ? `${padIdx}_hoaimy.mp3` : `${padIdx}_namminh.mp3`)
+    ];
+
+    for (const cand of candidates) {
+      if (fs.existsSync(cand)) {
+        try {
+          const stat = fs.statSync(cand);
+          if (stat.isFile() && stat.size > 0) {
+            return {
+              exists: true,
+              filePath: cand,
+              fileName: path.basename(cand),
+              size: stat.size,
+              durationSec: Math.round(stat.size / (48000 / 8))
+            };
+          }
+        } catch (_) {}
+      }
+    }
+    return { exists: false };
+  }
+
   getManifestPath(bookId) {
     return path.join(this.getNovelDir(bookId), 'manifest.json');
   }
