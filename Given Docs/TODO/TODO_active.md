@@ -18,7 +18,7 @@
 ## 📊 DANH MỤC CÁC TODO CHƯA HOÀN THÀNH (ĐÃ PHÂN HẠNG THEO ƯU TIÊN & TÁC ĐỘNG)
 
 ### 🥇 NHÓM P1 — ƯU TIÊN CAO NHẤT: TINH GIẢN ỨNG DỤNG & LOẠI BỎ TÍNH NĂNG THỪA
-*Tài liệu chi tiết:* [`TODO_streamline_app.md`](TODO_streamline_app.md)  
+*Tài liệu chi tiết:* [`TODO_reader_ui_ux.md`](TODO_reader_ui_ux.md)  
 *Mục tiêu:* Giải phóng tài nguyên, loại bỏ các màn hình thừa/bị khóa Pro (`interface_issue.png`), giảm dung lượng app, giúp ứng dụng chạy mượt mà và tập trung 100% vào trải nghiệm đọc offline.
 
 - [x] **1.1 Gỡ bỏ Pro Paywall & Tài khoản (Account):**
@@ -68,29 +68,30 @@
 ---
 
 ### 🥉 NHÓM P3 — MỞ RỘNG NGUỒN CÀO TRUYỆN (EXTENDED ADAPTERS)
-*Tài liệu chi tiết:* [`TODO_wattpad.md`](TODO_wattpad.md), [`TODO_lightnovel.md`](TODO_lightnovel.md)  
+*Tài liệu chi tiết:* [`TODO_adapters.md`](TODO_adapters.md)  
 *Mục tiêu:* Bổ sung các nền tảng truyện chuyên biệt theo nhu cầu thực tế.
 
-- [x] **3.1 Wattpad Adapter (`TODO_wattpad.md`):**
+- [x] **3.1 Wattpad Adapter:**
   - Sử dụng REST API `api/v3/stories/{story_id}` để lấy toàn bộ TOC, metadata, tác giả, ảnh bìa.
   - Sử dụng `apiv2/storytext?id={part_id}` để lấy trực tiếp các đoạn văn bản sạch dạng HTML `<p>`.
   - Hỗ trợ cả Story URL (`/story/{id}`) và Chapter URL (`/{part_id}`).
   - Kiểm tra và xử lý dừng lịch sự đối với truyện thương mại trả phí (`paidModel`).
-- [ ] **3.2 Light Novel DocLN Adapter (`TODO_lightnovel.md`):**
+- [ ] **3.2 Light Novel DocLN Adapter:**
   - Tác phẩm trên `docln.net` bị xáo trộn client-side (`xor_shuffle`) và rate limit 60 req/phút.
   - Dự phòng triển khai khi người dùng yêu cầu sau này (dùng Electron Off-screen Hidden Window để hứng DOM sạch đã giải mã).
 
 ---
 
 ## 🗑️ DANH MỤC LOẠI BỎ (DROPPED / OUT OF SCOPE)
-- **Tải ảnh minh họa trong chương (Nhóm P4 cũ):** Người dùng xác nhận loại bỏ hoàn toàn vì không có nhu cầu tải ảnh minh họa; giữ ứng dụng gọn nhẹ, tải siêu tốc và tiết kiệm dung lượng lưu trữ tối đa.
+- **Tải ảnh minh họa trong chương (Nhóm P4 cũ):** Người dùng xác nhận loại bỏ hoàn toàn vì không có nhu cầu tải ảnh minh họa; giữ ứng dụng gọn nhẹ, tải siêu tốc và tiết kiệm dung lượng lưu trữ tối đa (ghi chép tại [`TODO_reader_ui_ux.md`](TODO_reader_ui_ux.md)).
 - **OAuth Callback / Đăng nhập trực tuyến:** Ứng dụng đã chuyển sang chế độ 100% offline, không có server backend chứng thực nên việc xử lý luồng OAuth là không còn cần thiết.
 
 ---
 
 ## 🏆 DANH MỤC ĐÃ HOÀN TẤT VÀ LƯU TRỮ (COMPLETED ARCHIVE)
-- [x] **Adapter Archive of Our Own (AO3)**: [`Completed/TODO_ao3.md`](Completed/TODO_ao3.md) — Vượt cảnh báo độ tuổi, bóc tách 19 chương qua `/navigate`, trích xuất văn bản sạch 21.940 ký tự, pass 100% test.
+- [x] **Adapter Archive of Our Own (AO3)**: [`TODO_adapters.md`](TODO_adapters.md) — Vượt cảnh báo độ tuổi, bóc tách 19 chương qua `/navigate`, trích xuất văn bản sạch 21.940 ký tự, pass 100% test.
+- [x] **Adapter Wattpad**: [`TODO_adapters.md`](TODO_adapters.md) — REST API Story/Parts, bóc tách văn bản `<p>` sạch, pass 100% test.
 - [x] **Smart Importer Pagination (WP-PageNavi)**: Giải quyết doctruyen14.net quét đủ 4 chương thay vì chỉ 1 chương, DoH bypass DNS sinkhole.
 - [x] **TTS Reader UI & 4 Neural Voices**: Hoài Mỹ (mặc định), Nam Minh, Jenny, Guy; gỡ bỏ rào cản Pro Paywall, dọn nút AI.
-- [x] **Lỗi Runtime Null Rendition**: Sửa lỗi crash progressPanel khi đọc PDF.
-- [x] **UI Data Importer & Background Switcher**: [`Completed/TODO_ui_importer_background.md`](Completed/TODO_ui_importer_background.md).
+- [x] **Lỗi Runtime Null Rendition**: Sửa lỗi crash progressPanel khi đọc PDF ([`Completed/TODO_qa_audit_history.md`](Completed/TODO_qa_audit_history.md)).
+- [x] **UI Data Importer, Cuộn trang & Background Switcher**: [`TODO_reader_ui_ux.md`](TODO_reader_ui_ux.md).

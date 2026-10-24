@@ -199,7 +199,7 @@ All automated test suites can be run from `X:\`:
 The current open QA and handoff actions are consolidated in [`Given Docs/TODO/TODO_active.md`](Given%20Docs/TODO/TODO_active.md); archived QA/review evidence is under [`Given Docs/TODO/Completed/`](Given%20Docs/TODO/Completed/). The TODO index is [`Given Docs/TODO/README.md`](Given%20Docs/TODO/README.md). Stage 2 writes only under a temporary `test-data/stage2-*` directory and cleans it after the run.
 
 ### TODO: Client-Side Rendered Light Novel Adapter (`docln.net` / Hako)
-*Full detailed technical specification and roadmap document:* [`Given Docs/TODO/TODO_lightnovel.md`](Given%20Docs/TODO/TODO_lightnovel.md)
+*Full detailed technical specification and roadmap document:* [`Given Docs/TODO/TODO_adapters.md`](Given%20Docs/TODO/TODO_adapters.md)
 
 - **Problem Analysis:**
   1. **DNS Sinkholing:** Vietnamese ISPs redirect `docln.net` queries to loopback (`127.0.0.1`), causing `ERR_CONNECTION_REFUSED` unless public DNS (8.8.8.8 / 1.1.1.1) or DoH is used.
@@ -213,8 +213,8 @@ The current open QA and handoff actions are consolidated in [`Given Docs/TODO/TO
   - Enforce polite throttled intervals ($\ge 2.0$s) between chapter navigations.
 
 ### Completed & Archived Adapters
-- **Archive of Our Own (AO3) Adapter (`archiveofourown.org`):** Completed and fully operational ([`Given Docs/TODO/Completed/TODO_ao3.md`](Given%20Docs/TODO/Completed/TODO_ao3.md)). Automatically bypasses adult content gates, navigates multipart works, and extracts clean chapter content.
-- **Wattpad Adapter (`wattpad.com`):** Completed and fully operational ([`Given Docs/TODO/TODO_wattpad.md`](Given%20Docs/TODO/TODO_wattpad.md)). Supports both story and chapter URLs, REST API TOC extraction, clean text stream parsing, and paid content guardrails.
+- **Archive of Our Own (AO3) Adapter (`archiveofourown.org`):** Completed and fully operational ([`Given Docs/TODO/TODO_adapters.md`](Given%20Docs/TODO/TODO_adapters.md)). Automatically bypasses adult content gates, navigates multipart works, and extracts clean chapter content.
+- **Wattpad Adapter (`wattpad.com`):** Completed and fully operational ([`Given Docs/TODO/TODO_adapters.md`](Given%20Docs/TODO/TODO_adapters.md)). Supports both story and chapter URLs, REST API TOC extraction, clean text stream parsing, and paid content guardrails.
 
 ---
 
