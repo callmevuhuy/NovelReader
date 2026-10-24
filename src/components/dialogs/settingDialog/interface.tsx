@@ -8,4 +8,8 @@ export interface SettingInfoProps extends RouteComponentProps<any> {
   t: (title: string) => string;
   settingMode: string;
 }
-export interface SettingInfoState {}
+export interface SettingInfoState {
+  generalSubtab?: "general" | "security";
+  appearanceSubtab?: "theme" | "background";
+  rulesSubtab?: "chapter" | "text" | "dict";
+}

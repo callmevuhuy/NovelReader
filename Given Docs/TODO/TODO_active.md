@@ -32,15 +32,17 @@
   - Giữ lại 2 ngôn ngữ: `vi` (Tiếng Việt) và `en` (Tiếng Anh). Đã loại bỏ 39 file JSON ngôn ngữ thừa (~5MB).
   - Loại bỏ các file TTS Trung Quốc thừa (`mimoTTSVoice`, `minimaxTTSVoice`, `qwenTTSVoice`, `volcengineTTSVoice`, `zhipuTTSVoice`).
   - Dọn dẹp công cụ tìm kiếm chỉ giữ Google, DuckDuckGo, Bing & Wikipedia.
-- [ ] **1.4 Tái cấu trúc hộp thoại Cài đặt (Settings Dialog):**
-  - Thu gọn từ 13 mục rời rạc xuống **7 nhóm chức năng thiết thực**:
-    1. ⚙️ **Chung (General)**: Khởi động, ngôn ngữ VN/EN, khay hệ thống.
+- [x] **1.4 Tái cấu trúc hộp thoại Cài đặt (Settings Dialog):**
+  - Thu gọn từ 13 mục rời rạc xuống **7 nhóm chức năng tinh tế & 1 mục Thông tin**:
+    1. ⚙️ **Chung (General)**: Thiết lập chung, ngôn ngữ VN/EN, bảo mật & proxy.
     2. 📖 **Đọc sách (Reading)**: Kiểu lật trang, cuộn, lề, dãn dòng.
-    3. 🎨 **Giao diện & Nền (Appearance)**: Sáng/Tối, màu nền đọc.
+    3. 🎨 **Giao diện & Nền (Appearance)**: Chủ đề sáng/tối, màu sắc, hình nền đọc sách.
     4. ⌨️ **Phím tắt (Shortcuts)**: Phím tắt thao tác.
     5. 🔤 **Font chữ (Fonts)**: Quản lý font chữ đẹp cho VN & EN.
-    6. 📝 **Xử lý truyện & Quy tắc (Text & Rules)**: Tách chương TXT regex, lọc từ ngữ.
-    7. 💾 **Dữ liệu & Sao lưu (Backup & Data)**: Backup/Restore JSON/ZIP, dọn cache.
+    6. 📝 **Xử lý truyện & Quy tắc (Text & Rules)**: Tách chương TXT regex, lọc từ ngữ, từ điển MDict.
+    7. 💾 **Dữ liệu & Sao lưu (Backup & Data)**: Backup/Restore JSON/ZIP, quản lý thư viện.
+    8. ℹ️ **Thông tin (About)**: Phiên bản & thông tin dự án.
+  - Tích hợp thanh subtabs chuyển đổi mượt mà, hỗ trợ tương thích ngược 100% với các phím tắt và nút bấm từ Reader. Đã kiểm thử tự động toàn diện qua `tests/test-streamline-phase3.js`.
 
 ---
 

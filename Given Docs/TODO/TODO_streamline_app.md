@@ -54,21 +54,23 @@
 ---
 
 ## 4. Tinh giản & Tái cấu trúc Giao diện Cài đặt (Settings Dialog — Tham chiếu `interface_issue.png`)
+*(Trạng thái: ĐÃ HOÀN TẤT)*
 
-Hiện tại thanh điều hướng Cài đặt có đến 13 mục rời rạc. Kế hoạch thu gọn thành **7 nhóm chức năng thiết thực**:
+Đã thu gọn thanh điều hướng Cài đặt từ 13 mục rời rạc xuống **7 nhóm chức năng tinh tế & 1 mục Thông tin**:
 
-| Nhóm hiện tại (13 mục) | Kế hoạch gộp & tinh giản (7 mục) | Chi tiết giữ lại |
+| Nhóm trước đây (13 mục) | Kế hoạch gộp & tinh giản (7 mục) | Chi tiết triển khai & Subtabs |
 | :--- | :--- | :--- |
-| **General** + **More settings** | ⚙️ **Chung (General)** | Khởi động cùng hệ thống, thu nhỏ xuống khay hệ thống, ngôn ngữ giao diện (VN/EN), quản lý xóa sách. |
+| **General** + **More settings** | ⚙️ **Chung (General)** | Subtabs: `General` (Thiết lập chung) & `Security & Proxy` (Bảo mật & Proxy). |
 | **Reading** | 📖 **Đọc sách (Reading)** | Chế độ trang đôi/cuộn, lề trang, dãn dòng, cỡ chữ, phím tắt lật trang. |
-| **Appearance** + **Background** | 🎨 **Giao diện & Nền (Appearance)** | Chủ đề Sáng/Tối, màu nền đọc (Trắng/Tối/Mặc định), độ tương phản văn bản. |
+| **Appearance** + **Background** | 🎨 **Giao diện & Nền (Appearance)** | Subtabs: `Theme & Style` (Giao diện & Chủ đề) & `Background` (Hình nền đọc). |
 | **Shortcuts** | ⌨️ **Phím tắt (Shortcuts)** | Quản lý và tùy biến toàn bộ phím tắt thao tác. |
 | **Font management** | 🔤 **Font chữ (Fonts)** | Quản lý và chọn font chữ hiển thị đẹp cho tiếng Việt và tiếng Anh. |
-| **TXT parser** + **Text rules** | 📝 **Xử lý truyện & Quy tắc (Text & Rules)** | Tách chương TXT regex, bộ lọc thay thế từ ngữ cho tiểu thuyết. |
+| **TXT parser** + **Text rules** + **Dict** | 📝 **Xử lý truyện & Quy tắc (Text & Rules)** | Subtabs: `TXT Parser` (Tách chương TXT), `Text Rules` (Quy tắc lọc từ), và `Local Dictionary` (Từ điển MDict). |
 | **Data** | 💾 **Dữ liệu & Sao lưu (Backup & Data)** | Xuất / Nhập thư viện cục bộ, dọn dẹp cache audio và dữ liệu tạm. |
 | **About** | ℹ️ **Thông tin (About)** | Phiên bản Novel Reader và thông tin đóng góp. |
 
-*Các mục bị lược bỏ:* `Account`, `Plugins`, `AI service`, `Sync (Cloud)`.
+*Các mục bị lược bỏ triệt để:* `Account`, `Plugins`, `AI service`, `Sync (Cloud)`. Toàn bộ dead-code đã xóa sạch khỏi repo.
+*Đảm bảo tương thích ngược 100%: Mọi phím tắt hoặc nút bấm từ Reader gọi `handleSettingMode("chapter")`, `"background"`, `"text"`, `"more"`, `"dict"` đều tự động kích hoạt đúng nhóm cha và chọn đúng subtab con.*
 
 ---
 
