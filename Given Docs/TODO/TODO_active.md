@@ -10,20 +10,15 @@
 - [ ] **Mất mạng giữa job qua UI:** bắt đầu một job thử giới hạn, ngắt mạng trong request hoặc giữa các chapter, ghi nhận trạng thái/thông báo, xác nhận resume/retry không tải lại chapter đã hoàn tất. Không chạy tải hàng loạt; dừng nếu nguồn trả 403/429 hoặc cơ chế chặn.
 - [ ] **Cài bản NSIS và chạy Portable như người dùng mới:** xác nhận cài/mở/gỡ cài đặt và đường dẫn dữ liệu; bản unpacked đã chạy. Bản phát hành hiện chưa ký số do máy không có certificate.
 
-## Yêu cầu sản phẩm mới — giao diện Data Importer và Background (ĐÃ HOÀN TẤT)
-
-Triển khai ngày 2026-10-24 theo yêu cầu người dùng; toàn bộ đã được kiểm thử tự động, build và smoke test đạt:
-
-- [x] **Thay luồng Export EPUB bằng Update Chapters trên thẻ Downloaded Novels:** Bỏ option `Export EPUB` khỏi giao diện, thay bằng `Update Chapters`. Đã bổ sung handler `novel-update-library-book` trong `importer-ipc.js`: tự động tìm sách đích theo `libraryBookKey` hoặc title, ghi đè file EPUB mới, cập nhật hash/size và xóa cache `cache-<key>.zip` để reader nạp lại mục lục mới. Giữ nguyên primary `key` và reading progress (`page`) trong `books.db` để bảo toàn vị trí đọc và toàn bộ bookmarks/notes. Nếu chưa có sách trong Library sẽ báo rõ; nếu không có chương mới sẽ thông báo sách đã cập nhật đầy đủ.
-- [x] **Tăng tương phản Download Location ở Dark Mode:** Thay thế toàn bộ hardcoded color bằng CSS variables đồng bộ theo theme (`--text-color`, `--input-bg`, `--divider`, `--panel-bg`). Hiển thị sắc nét, tương phản cao trên cả Dark Mode và Light Mode.
-- [x] **Thêm nền cơ bản trong Settings > Background:** Bổ sung nhóm "Basic Backgrounds" gồm White (Default) và Dark cạnh các nền ảnh hiện có; bổ sung nút `Revert to Default` đặt lại nền trắng nguyên bản. Trạng thái active và lưu config hoạt động chuẩn xác.
-- [x] **Hiển thị nguồn truyện trên thẻ Downloaded Novels:** Thêm nhãn và link `SRC` trên header thẻ truyện, trích xuất từ `manifest.url`. Cho phép mở URL an toàn bằng trình duyệt ngoài qua `open-external` IPC handler. Hiển thị text rút gọn có title tooltip và hiển thị `Source unavailable` nếu URL không hợp lệ.
-
 ## P2 — Kiểm chứng độ bền và phát hành
 
 - [ ] **PDF lớn và chất lượng tiếng Việt:** mở một PDF lớn hơn mẫu hiện có; kiểm tra render, chuyển trang, TOC và dấu tiếng Việt ở các trang đại diện. PDF 383 trang đã mở được nhưng chưa đánh giá toàn diện chất lượng trích xuất.
 - [ ] **Lỗi dung lượng đĩa khi ghi:** mô phỏng hoặc kiểm thử lỗi ghi tương đương `ENOSPC`; xác nhận manifest/chapter hợp lệ cũ còn nguyên, temp được dọn và UI báo lỗi có thể hiểu được. Lỗi atomic rename đã có regression; disk-full chưa được mô phỏng.
 - [ ] **OAuth callback hợp lệ:** chỉ kiểm tra nếu luồng OAuth còn được giữ/được yêu cầu; chức năng đăng nhập đã bị loại khỏi phạm vi ứng dụng offline. Regression false-positive URL `vscode` đã PASS.
+
+## Việc vừa hoàn tất và lưu trữ (2026-10-24)
+
+- [x] **Yêu cầu UI Data Importer & Background:** Thay thế `Export EPUB` bằng `Update Chapters`, cơ chế kép chống rủi ro file lock (kiểm tra active reader window và ghi đè nguyên tử .tmp + EBUSY guard), sửa tương phản Dark Mode `Download Location`, nhãn `SRC` và Basic Backgrounds (White/Dark/Revert). Toàn bộ chi tiết hồ sơ đã chuyển vào [`Completed/TODO_ui_importer_background.md`](Completed/TODO_ui_importer_background.md).
 
 ## Điều kiện đóng TODO
 
