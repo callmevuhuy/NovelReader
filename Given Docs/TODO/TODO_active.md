@@ -18,6 +18,13 @@
 
 ## Việc vừa hoàn tất và lưu trữ (2026-10-24)
 
+- [x] **Mở rộng TTS & Hoàn thiện giao diện Audio trong Trình đọc (Reader):**
+  - Bổ sung 2 giọng tiếng Anh Neural chất lượng cao: **Jenny** (`en-US-JennyNeural` - Nữ) và **Guy** (`en-US-GuyNeural` - Nam) bên cạnh giọng tiếng Việt mặc định **Hoài Mỹ** (`vi-VN-HoaiMyNeural`) và **Nam Minh** (`vi-VN-NamMinhNeural`).
+  - Đã kiểm thử thành công trích xuất và sinh mẫu audio từ file PDF *Harry Potter và hòn đá phù thuỷ* cho cả 3 giọng (Hoài Mỹ, Jenny, Guy) tại thư mục `D:\Ebook\Harry Potter\`.
+  - **Gỡ bỏ hoàn toàn rào cản Pro Paywall:** Loại bỏ triệt để các bước chặn `isAuthed` / `Please upgrade to Pro to use this feature` trong `src/components/textToSpeech/component.tsx` và `TTSUtil`.
+  - **Dọn dẹp tính năng thừa:** Gỡ bỏ nút bấm nổi `AI` trên thanh công cụ Reader (`src/pages/reader/component.tsx`) và toàn bộ phần cấu hình đa nhân vật AI không cần thiết.
+  - **Tối ưu hóa UI tham chiếu (`audio_interface.png`):** Giữ nguyên giao diện hộp thoại âm thanh chuẩn của Reader với đầy đủ các nút bấm: Stop, Prev, Play/Pause, Next, Settings, Ngôn ngữ, Danh sách giọng đọc kèm nút nghe thử (preview), và Điều chỉnh tốc độ.
+  - Đã pass 100% Type check TypeScript (`npx tsc --noEmit`) và Feature tests (`tests/test-tts-feature.js`).
 - [x] **Mở rộng chức năng Audio TTS Offline (Tùy chọn cho người dùng):**
   - Động cơ Edge TTS WebSocket trực tiếp (`Sec-MS-GEC v2`), zero-bloat, không phụ thuộc Python.
   - Thiết lập giọng đọc: Mặc định là **Hoài Mỹ** (`vi-VN-HoaiMyNeural`), tùy chọn thứ hai là **Nam Minh** (`vi-VN-NamMinhNeural`).
