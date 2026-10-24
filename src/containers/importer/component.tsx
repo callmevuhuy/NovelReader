@@ -545,7 +545,7 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                 </button>
               </div>
               <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>
-                Supported source adapters: <strong>TruyenSac, WordPress Madara, and generic web novel sites</strong> (sequential polite scraping with configurable delay).
+                Supported source adapters: <strong>TruyenSac, Archive of Our Own (AO3), WordPress Madara, and generic web novel sites</strong> (sequential polite scraping with configurable delay).
               </div>
             </div>
 

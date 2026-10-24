@@ -18,6 +18,12 @@
 
 ## Việc vừa hoàn tất và lưu trữ (2026-10-24)
 
+- [x] **Triển khai Adapter Archive of Our Own (AO3) hoàn chỉnh:**
+  - Xây dựng `AO3Adapter` kế thừa `BaseAdapter` chuyên biệt cho `archiveofourown.org`.
+  - Tự động vượt Adult Content Warning Gate với `?view_adult=true` và header cookie `view_adult=true`.
+  - Khám phá toàn bộ 100% mục lục chương siêu tốc thông qua TOC endpoint `/works/{work_id}/navigate` trong 1 request duy nhất (giải quyết triệt để lỗi chỉ tìm thấy 1 chapter, phát hiện đủ toàn bộ 19 chapters của tác phẩm *Harry Potter and the Girl with the Diary* `https://archiveofourown.org/works/94243666/chapters/251533321`).
+  - Trích xuất sạch sẽ 21.940 ký tự nội dung chương 1 qua `div.userstuff`, định dạng đoạn văn `<p>` và làm sạch qua `DOMPurify`.
+  - Đăng ký `AO3Adapter` vào `NovelJobManager` và cập nhật UI Data Importer. Pass 100% test suite `tests/test-ao3-feature.js`.
 - [x] **Mở rộng TTS & Hoàn thiện giao diện Audio trong Trình đọc (Reader):**
   - Bổ sung 2 giọng tiếng Anh Neural chất lượng cao: **Jenny** (`en-US-JennyNeural` - Nữ) và **Guy** (`en-US-GuyNeural` - Nam) bên cạnh giọng tiếng Việt mặc định **Hoài Mỹ** (`vi-VN-HoaiMyNeural`) và **Nam Minh** (`vi-VN-NamMinhNeural`).
   - Đã kiểm thử thành công trích xuất và sinh mẫu audio từ file PDF *Harry Potter và hòn đá phù thuỷ* cho cả 3 giọng (Hoài Mỹ, Jenny, Guy) tại thư mục `D:\Ebook\Harry Potter\`.
@@ -45,4 +51,4 @@
 
 - Kế hoạch tinh giản & loại bỏ tính năng thừa / Pro / ngoại ngữ: [`TODO_streamline_app.md`](TODO_streamline_app.md).
 - Tải/đóng gói hình ảnh trong chương: [`TODO_novel_images.md`](TODO_novel_images.md).
-- Các adapter bị loại khỏi phạm vi hiện tại: [`TODO_ao3.md`](TODO_ao3.md), [`TODO_lightnovel.md`](TODO_lightnovel.md), [`TODO_wattpad.md`](TODO_wattpad.md).
+- Các adapter bị loại khỏi phạm vi hiện tại: [`TODO_lightnovel.md`](TODO_lightnovel.md), [`TODO_wattpad.md`](TODO_wattpad.md).
