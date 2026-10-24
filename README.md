@@ -12,12 +12,14 @@
   - **Plain Text** (`.txt`)
   - Additional formats supported: `.mobi`, `.azw3`, `.fb2`, `.cbz`, `.cbr`, etc.
 - **Reading Experience & Quick Zoom:** Table of contents navigation, continuous reading / single-page / two-page view, reading position persistence, in-book search, bookmarks, highlights, notes, and typography customization. Includes a persistent **Quick Zoom bar** (`A-`, current size, `A+` for text/EPUB; `-`, zoom %, `+` for PDF) and keyboard/mouse shortcuts: `Ctrl + Mouse Wheel`, `Ctrl + "+"` / `Ctrl + "="`, `Ctrl + "-"`, and `Ctrl + "0"` to reset.
-- **Streamlined UI:** Clean English-only interface, stripped of telemetry/cloud/login/AI clutter, preserving 100% full Vietnamese Unicode integrity in book contents and metadata.
+- **Streamlined Dual-Language UI:** Refined interface supporting Tiếng Việt (default) and English. Permanently unlocked offline Pro features, completely free of telemetry, cloud polling, and paid AI paywalls. Preserves 100% full Vietnamese Unicode integrity in book contents, search, bookmarks, and metadata.
+- **Edge Neural TTS:** Built-in high-fidelity Text-to-Speech powered by Direct Edge Neural WebSocket engine (Sec-MS-GEC v2) with 4 high-quality neural voices: Hoài Mỹ (Vietnamese female - default), Nam Minh (Vietnamese male), Jenny (English US female), and Guy (English US male).
+- **Categorized Settings Dialog:** Streamlined settings menu organized into 7 intuitive functional tabs (General, Reading, Appearance, Shortcuts, Fonts, Text & Rules, Data & Backup) plus an About section, complete with responsive subtabs.
 - **Universal Web Novel Importer:**
-  - Multi-source adapter architecture: dedicated `TruyenSacAdapter` alongside a powerful `GenericNovelAdapter` supporting WordPress Madara themes (dynamic AJAX chapter fetching), common web novel CMSs, and standard HTML TOC structures without content encryption.
+  - Multi-source adapter architecture: dedicated `TruyenSacAdapter`, `AO3Adapter` (Archive of Our Own), `WattpadAdapter`, alongside a robust `GenericNovelAdapter` supporting WordPress Madara themes, WP-PageNavi pagination discovery, Cloudflare DoH (1.1.1.1) DNS sinkhole bypass, and clean HTML extraction.
   - Inspect novel URLs, view cover/author/description metadata, and preview chapter listings.
   - Download chapters sequentially with customizable polite delays ($\ge 1.0$s) to respect server resources.
-  - Sequential background jobs with pause/resume; interrupted jobs can be resumed manually after restart. Manifest and chapter writes use same-directory temporary files and chapter checksums are verified when loaded.
+  - Sequential background jobs with fault tolerance and resume recovery: interrupted jobs can be resumed seamlessly without re-downloading already completed chapters.
   - Direct EPUB3 export with clean semantic formatting and single-click integration into the local Novel Reader library.
 
 ---
@@ -210,16 +212,9 @@ The current open QA and handoff actions are consolidated in [`Given Docs/TODO/TO
   - Extract the decoded text nodes from the rendered DOM after page load.
   - Enforce polite throttled intervals ($\ge 2.0$s) between chapter navigations.
 
-### TODO: Archive of Our Own (AO3) Adapter (`archiveofourown.org`)
-*Full detailed technical specification and roadmap document:* [`Given Docs/TODO/TODO_ao3.md`](Given%20Docs/TODO/TODO_ao3.md)
-
-- **Problem Analysis:**
-  1. **Cloudflare Bot Challenge ("Shields are up!"):** Server returns HTTP 403 on direct HTTP requests.
-  2. **Adult Content Warning Gate:** Requires `view_adult=true` cookie or query parameter for mature/explicit works.
-  3. **Work Structure & Dual Download Paths:** AO3 supports both granular chapter reading and a native EPUB download feature (`/downloads/<work_id>/<name>.epub`) or full work view (`?view_full_work=true`).
-- **Potential Implementation Plan:**
-  - Use Electron in-app session to allow 1-time Cloudflare / Adult confirmation if challenged.
-  - Support single-click direct EPUB ingestion from AO3's native downloads endpoint or sequential full-work scraping.
+### Completed & Archived Adapters
+- **Archive of Our Own (AO3) Adapter (`archiveofourown.org`):** Completed and fully operational ([`Given Docs/TODO/Completed/TODO_ao3.md`](Given%20Docs/TODO/Completed/TODO_ao3.md)). Automatically bypasses adult content gates, navigates multipart works, and extracts clean chapter content.
+- **Wattpad Adapter (`wattpad.com`):** Completed and fully operational ([`Given Docs/TODO/TODO_wattpad.md`](Given%20Docs/TODO/TODO_wattpad.md)). Supports both story and chapter URLs, REST API TOC extraction, clean text stream parsing, and paid content guardrails.
 
 ---
 
