@@ -325,7 +325,7 @@ class TTSUtil {
       },
       {
         name: "en-US-JennyNeural",
-        displayName: "Jenny (Nữ - English US)",
+        displayName: "Jenny (Nữ - Mặc định)",
         locale: "en-US",
         lang: "en-US",
         language: "en-US",
@@ -333,14 +333,17 @@ class TTSUtil {
       },
       {
         name: "en-US-GuyNeural",
-        displayName: "Guy (Nam - English US)",
+        displayName: "Guy (Nam)",
         locale: "en-US",
         lang: "en-US",
         language: "en-US",
         plugin: "edge-tts",
       },
     ];
-    let voices = [...edgeVoices, ...getAllVoices(plugins)];
+    const filteredPlugins = (plugins || []).filter(
+      (p) => p && p.key !== "official-ai-voice-plugin"
+    );
+    let voices = [...edgeVoices, ...getAllVoices(filteredPlugins)];
 
     return voices;
   }

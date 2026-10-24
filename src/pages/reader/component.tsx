@@ -395,7 +395,11 @@ class Reader extends React.Component<ReaderProps, ReaderState> {
     }
   };
   handleLocation = () => {
+    if (!this.props.htmlBook?.rendition || !this.props.currentBook) {
+      return;
+    }
     let position = this.props.htmlBook.rendition.getPosition();
+    if (!position) return;
 
     ConfigService.setObjectConfig(
       this.props.currentBook.key,
@@ -420,7 +424,7 @@ class Reader extends React.Component<ReaderProps, ReaderState> {
         <div
           className="previous-chapter-single-container"
           onClick={async () => {
-            if (lock) return;
+            if (lock || !this.props.htmlBook?.rendition) return;
             lock = true;
             await this.props.htmlBook.rendition.prev();
             this.handleLocation();
@@ -456,7 +460,7 @@ class Reader extends React.Component<ReaderProps, ReaderState> {
           <div
             className="next-chapter-single-container"
             onClick={async () => {
-              if (lock) return;
+              if (lock || !this.props.htmlBook?.rendition) return;
               lock = true;
               await this.props.htmlBook.rendition.next();
               this.handleLocation();

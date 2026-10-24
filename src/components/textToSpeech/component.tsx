@@ -118,17 +118,17 @@ class TextToSpeech extends React.Component<
         }
       });
     };
-    this.nativeVoices = await setSpeech();
+    this.nativeVoices = (await setSpeech()) || [];
     if (isElectron) {
       this.customVoices = TTSUtil.getVoiceList(this.props.plugins);
-      this.voices = [...this.nativeVoices, ...this.customVoices];
+      this.voices = [...this.customVoices, ...this.nativeVoices];
     } else {
       this.customVoices = getAllVoices(
         this.props.plugins.filter(
-          (item) => item.key === "official-ai-voice-plugin"
+          (item) => item.key !== "official-ai-voice-plugin"
         )
       );
-      this.voices = [...this.nativeVoices, ...this.customVoices];
+      this.voices = [...this.customVoices, ...this.nativeVoices];
     }
     this.handleVoiceLocaleList();
     if (
@@ -230,26 +230,6 @@ class TextToSpeech extends React.Component<
     }
     this.handleStartAudio();
   };
-  handleMultiRoleToggle = (enabled: boolean) => {
-    if (enabled) {
-      if (!this.props.isAuthed) {
-        toast(this.props.t("Please upgrade to Pro to use this feature"));
-        this.props.handleSetting(true);
-        this.props.handleSettingMode("account");
-        return;
-      }
-      ConfigService.setListConfig(
-        this.props.currentBook.key,
-        "multiRoleVoiceBooks"
-      );
-    } else {
-      ConfigService.deleteListConfig(
-        this.props.currentBook.key,
-        "multiRoleVoiceBooks"
-      );
-    }
-    this.setState({ multiRoleEnabled: enabled });
-  };
   stopPreviewAudio = () => {
     window.speechSynthesis && window.speechSynthesis.cancel();
     if (this.previewPlayer) {
@@ -265,10 +245,13 @@ class TextToSpeech extends React.Component<
       voice?.language ||
       this.state.voiceLocale ||
       navigator.language ||
-      "en";
+      "vi";
     const normalizedCode = voiceCode.toLowerCase().split("-")[0];
     if (normalizedCode === "vi") {
       return "Xin chào, đây là giọng đọc thử nghiệm trên Novel Reader.";
+    }
+    if (normalizedCode === "en") {
+      return "Hello, this is a voice preview on Novel Reader.";
     }
     const speech =
       KookitConfig.SpeechList.find((item) => item.code === normalizedCode) ||
@@ -950,34 +933,46 @@ class TextToSpeech extends React.Component<
     });
   };
   handleVoiceLocaleList = () => {
-    let voiceList = {};
-    let totalVoiceList = this.voices;
-    totalVoiceList.forEach((voice) => {
-      if (!voiceList[voice.locale]) {
-        voiceList[voice.locale] = [];
-      }
-      voiceList[voice.locale].push(voice);
-    });
-    let languageList: string[] = [];
-    for (let voice of totalVoiceList) {
-      if (!languageList.includes(voice.locale)) {
-        languageList.push(voice.locale);
-      }
+    const languageList = ["vi-VN", "en-US"];
+
+    const edgeVoices = (this.customVoices || []).filter(
+      (item: any) => item.plugin === "edge-tts"
+    );
+
+    let voiceList: Record<string, any[]> = {
+      "vi-VN": edgeVoices.filter((v: any) => v.locale === "vi-VN"),
+      "en-US": edgeVoices.filter((v: any) => v.locale === "en-US"),
+    };
+
+    if (!voiceList["vi-VN"].length) {
+      voiceList["vi-VN"] = (this.voices || []).filter(
+        (v: any) => v.locale === "vi-VN" || (v.lang && v.lang.startsWith("vi"))
+      );
     }
-    languageList = languageList
-      .map((lang, index) => ({ lang, index }))
-      .sort((a, b) => {
-        let lang = navigator.language || "en-US";
-        let langCode = lang.split("-")[0];
-        const aMatch = a.lang.startsWith(langCode);
-        const bMatch = b.lang.startsWith(langCode);
-        if (aMatch && bMatch) return a.index - b.index;
-        if (aMatch) return -1;
-        if (bMatch) return 1;
-        return a.lang.localeCompare(b.lang);
-      })
-      .map((item) => item.lang);
-    this.setState({ languageList, voiceList });
+    if (!voiceList["en-US"].length) {
+      voiceList["en-US"] = (this.voices || []).filter(
+        (v: any) => v.locale === "en-US" || (v.lang && v.lang.startsWith("en"))
+      );
+    }
+
+    let savedLocale = ConfigService.getReaderConfig("voiceLocale");
+    if (!savedLocale || !languageList.includes(savedLocale)) {
+      savedLocale = "vi-VN";
+      ConfigService.setReaderConfig("voiceLocale", "vi-VN");
+    }
+
+    let savedVoice = ConfigService.getReaderConfig("voiceName");
+    const voicesInLocale = voiceList[savedLocale] || [];
+    const found = voicesInLocale.find((v: any) => v.name === savedVoice);
+    if (!found && voicesInLocale.length > 0) {
+      ConfigService.setReaderConfig("voiceName", voicesInLocale[0].name);
+      ConfigService.setReaderConfig(
+        "voiceEngine",
+        voicesInLocale[0].plugin || "edge-tts"
+      );
+    }
+
+    this.setState({ languageList, voiceList, voiceLocale: savedLocale });
   };
   render() {
     return (
@@ -1120,16 +1115,40 @@ class TextToSpeech extends React.Component<
             name=""
             className="lang-setting-dropdown"
             id="text-speech-locale"
-            value={ConfigService.getReaderConfig("voiceLocale")}
+            value={ConfigService.getReaderConfig("voiceLocale") || "vi-VN"}
             onChange={(event) => {
-              ConfigService.setReaderConfig("voiceLocale", event.target.value);
-              this.setState({ voiceLocale: event.target.value });
+              const newLocale = event.target.value;
+              ConfigService.setReaderConfig("voiceLocale", newLocale);
+              const availableVoices =
+                (this.state.voiceList && this.state.voiceList[newLocale]) || [];
+              if (availableVoices.length > 0) {
+                const targetVoice = availableVoices[0];
+                const previousEngine =
+                  ConfigService.getReaderConfig("voiceEngine");
+                ConfigService.setReaderConfig("voiceName", targetVoice.name);
+                ConfigService.setReaderConfig(
+                  "voiceEngine",
+                  targetVoice.plugin || "edge-tts"
+                );
+                if (this.state.isAudioOn) {
+                  this.handleVoiceSwitch(
+                    targetVoice.name,
+                    targetVoice.plugin || "edge-tts",
+                    previousEngine
+                  );
+                }
+              }
+              this.setState({ voiceLocale: newLocale });
             }}
           >
             {this.state.languageList.map((item) => {
               return (
                 <option value={item} key={item} className="lang-setting-option">
-                  {langToName(item)}
+                  {item === "vi-VN"
+                    ? "Tiếng Việt"
+                    : item === "en-US"
+                    ? "English"
+                    : langToName(item)}
                 </option>
               );
             })}
@@ -1168,22 +1187,8 @@ class TextToSpeech extends React.Component<
               if (!voice) {
                 return;
               }
-              const newEngine = voice.plugin || "system";
+              const newEngine = voice.plugin || "edge-tts";
               ConfigService.setReaderConfig("voiceEngine", newEngine);
-              if (
-                voice.plugin === "official-ai-voice-plugin" &&
-                event.target.value.indexOf("Neural") > -1
-              ) {
-                toast(
-                  this.props.t(
-                    "Due to the high cost of Azure TTS voices, this voice will consume 5 times of your daily quota than normal voice"
-                  ),
-                  {
-                    duration: 8000,
-                    id: "costWarning",
-                  }
-                );
-              }
               toast.success(this.props.t("Setup successful"));
               if (this.state.isAudioOn) {
                 this.handleVoiceSwitch(voiceName, newEngine, previousEngine);
@@ -1191,19 +1196,22 @@ class TextToSpeech extends React.Component<
               this.forceUpdate();
             }}
           >
-            {(this.state.voiceList[this.state.voiceLocale] || this.voices).map(
-              (item) => {
-                return (
-                  <option
-                    value={[item.name, item.plugin].join("#")}
-                    key={[item.name, item.plugin].join("#")}
-                    className="lang-setting-option"
-                  >
-                    {this.props.t(item.displayName || item.name)}
-                  </option>
-                );
-              }
-            )}
+            {(
+              (this.state.voiceList &&
+                this.state.voiceList[this.state.voiceLocale]) ||
+              this.voices ||
+              []
+            ).map((item) => {
+              return (
+                <option
+                  value={[item.name, item.plugin].join("#")}
+                  key={[item.name, item.plugin].join("#")}
+                  className="lang-setting-option"
+                >
+                  {item.displayName || item.name}
+                </option>
+              );
+            })}
           </select>
         </div>
 
@@ -1235,21 +1243,6 @@ class TextToSpeech extends React.Component<
               </option>
             ))}
           </select>
-        </div>
-        <div style={{ marginTop: "20px", textAlign: "center" }}>
-          <span
-            style={{
-              textDecoration: "underline",
-              cursor: "pointer",
-              textAlign: "center",
-            }}
-            onClick={() => {
-              this.props.handleSetting(true);
-              this.props.handleSettingMode("plugins");
-            }}
-          >
-            <Trans>Add new voice</Trans>
-          </span>
         </div>
         </>
     );

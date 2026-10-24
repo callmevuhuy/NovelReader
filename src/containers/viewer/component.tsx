@@ -516,7 +516,7 @@ class Viewer extends React.Component<ViewerProps, ViewerState> {
       }
     }
     rendition.on("rendered", async () => {
-      this.handleLocation();
+      this.handleLocation(rendition);
       let bookLocation: {
         text: string;
         count: string;
@@ -601,11 +601,13 @@ class Viewer extends React.Component<ViewerProps, ViewerState> {
     }
   };
 
-  handleLocation = () => {
-    if (!this.props.htmlBook) {
+  handleLocation = (rendition?: any) => {
+    const bookRendition = rendition || this.props.htmlBook?.rendition;
+    if (!bookRendition || !this.props.currentBook) {
       return;
     }
-    let position = this.props.htmlBook.rendition.getPosition();
+    let position = bookRendition.getPosition();
+    if (!position) return;
     ConfigService.setObjectConfig(
       this.props.currentBook.key,
       position,

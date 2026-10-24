@@ -52,19 +52,38 @@ class OperationPanel extends React.Component<
     this.setState({ isFullscreen: isNowFullscreen });
   };
 
-  componentDidMount() {
-    document.addEventListener("fullscreenchange", this.handleFullscreenChange);
-    this.props.htmlBook.rendition.on("page-changed", async () => {
+  bindPageChanged = (rendition: any) => {
+    if (!rendition || !rendition.on) return;
+    rendition.on("page-changed", async () => {
       this.speed = Date.now() - this.timeStamp;
       this.timeStamp = Date.now();
-      let pageProgress = await this.props.htmlBook.rendition.getProgress();
-      this.setState({
-        timeLeft:
-          ((pageProgress.totalPage - pageProgress.currentPage) * this.speed) /
-          1000,
-      });
+      let pageProgress = await rendition.getProgress();
+      if (pageProgress) {
+        this.setState({
+          timeLeft:
+            ((pageProgress.totalPage - pageProgress.currentPage) * this.speed) /
+            1000,
+        });
+      }
       this.handleDisplayBookmark();
     });
+  };
+
+  componentDidMount() {
+    document.addEventListener("fullscreenchange", this.handleFullscreenChange);
+    if (this.props.htmlBook?.rendition) {
+      this.bindPageChanged(this.props.htmlBook.rendition);
+    }
+  }
+
+  UNSAFE_componentWillReceiveProps(nextProps: OperationPanelProps) {
+    if (
+      nextProps.htmlBook !== this.props.htmlBook &&
+      nextProps.htmlBook?.rendition &&
+      !this.props.htmlBook
+    ) {
+      this.bindPageChanged(nextProps.htmlBook.rendition);
+    }
   }
 
   componentWillUnmount() {

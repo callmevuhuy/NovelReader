@@ -26,32 +26,39 @@ class ProgressPanel extends React.Component<
       nextProps.htmlBook &&
       !this.props.htmlBook
     ) {
-      await this.handlePageNum(nextProps.htmlBook.rendition);
-      nextProps.htmlBook.rendition.on("page-changed", async () => {
-        this.handleLocation();
-        await this.handlePageNum(nextProps.htmlBook.rendition);
-        this.handleCurrentChapterIndex(nextProps.htmlBook.rendition);
-        this.props.handleFetchPercentage(this.props.currentBook);
-      });
-      nextProps.htmlBook.rendition.on("rendered", async () => {
-        await this.handlePageNum(nextProps.htmlBook.rendition);
-        this.handleCurrentChapterIndex(nextProps.htmlBook.rendition);
-      });
-      this.handleCurrentChapterIndex(nextProps.htmlBook.rendition);
-      let bookLocation: {
-        text: string;
-        chapterTitle: string;
-        chapterDocIndex: string;
-        chapterHref: string;
-        percentage: string;
-      } = ConfigService.getObjectConfig(
-        this.props.currentBook.key,
-        "recordLocation",
-        {}
-      );
-      if (bookLocation.percentage) {
-        let percentage = (parseFloat(bookLocation.percentage) * 100).toFixed(2);
-        this.setState({ currentPercentage: parseFloat(percentage) });
+      const rendition = nextProps.htmlBook.rendition;
+      if (rendition) {
+        await this.handlePageNum(rendition);
+        rendition.on("page-changed", async () => {
+          this.handleLocation(rendition);
+          await this.handlePageNum(rendition);
+          this.handleCurrentChapterIndex(rendition);
+          if (this.props.currentBook) {
+            this.props.handleFetchPercentage(this.props.currentBook);
+          }
+        });
+        rendition.on("rendered", async () => {
+          await this.handlePageNum(rendition);
+          this.handleCurrentChapterIndex(rendition);
+        });
+        this.handleCurrentChapterIndex(rendition);
+      }
+      if (this.props.currentBook) {
+        let bookLocation: {
+          text: string;
+          chapterTitle: string;
+          chapterDocIndex: string;
+          chapterHref: string;
+          percentage: string;
+        } = ConfigService.getObjectConfig(
+          this.props.currentBook.key,
+          "recordLocation",
+          {}
+        );
+        if (bookLocation.percentage) {
+          let percentage = (parseFloat(bookLocation.percentage) * 100).toFixed(2);
+          this.setState({ currentPercentage: parseFloat(percentage) });
+        }
       }
     }
     if (nextProps.percentage !== this.props.percentage && nextProps.htmlBook) {
@@ -59,31 +66,47 @@ class ProgressPanel extends React.Component<
       this.setState({ currentPercentage: parseFloat(percentage) });
     }
   }
-  handleLocation = () => {
-    let position = this.props.htmlBook.rendition.getPosition();
+  handleLocation = (rendition?: any) => {
+    const bookRendition = rendition || this.props.htmlBook?.rendition;
+    if (!bookRendition || !this.props.currentBook) {
+      return;
+    }
+    let position = bookRendition.getPosition();
+    if (!position) {
+      return;
+    }
     ConfigService.setObjectConfig(
       this.props.currentBook.key,
       position,
       "recordLocation"
     );
-    this.props.handleCurrentChapter(position.chapterTitle);
-    setTimeout(() => {
-      scrollContents(position.chapterTitle, position.chapterHref);
-    }, 1000);
+    if (position.chapterTitle) {
+      this.props.handleCurrentChapter(position.chapterTitle);
+      setTimeout(() => {
+        scrollContents(position.chapterTitle, position.chapterHref);
+      }, 1000);
+    }
   };
   handleCurrentChapterIndex = (rendition) => {
+    if (!rendition) return;
     let position = rendition.getPosition();
+    if (!position) return;
 
     let href = position.chapterHref;
     if (!href) {
       return;
     }
-    let chapterIndex = _.findIndex(this.props.htmlBook.flattenChapters, {
+    const flattenChapters = this.props.htmlBook?.flattenChapters;
+    if (!flattenChapters) return;
+    let chapterIndex = _.findIndex(flattenChapters, {
       href,
     });
-    this.setState({ targetChapterIndex: chapterIndex + 1 });
+    if (chapterIndex !== -1) {
+      this.setState({ targetChapterIndex: chapterIndex + 1 });
+    }
   };
   async handlePageNum(rendition) {
+    if (!rendition) return;
     let pageInfo = await rendition.getProgress();
     if (!pageInfo) {
       return;
@@ -96,21 +119,25 @@ class ProgressPanel extends React.Component<
   onProgressChange = async (event: any) => {
     const percentage = event.target.value / 100;
     this.setState({ currentPercentage: event.target.value });
-    await this.props.htmlBook.rendition.goToPercentage(percentage);
+    if (this.props.htmlBook?.rendition) {
+      await this.props.htmlBook.rendition.goToPercentage(percentage);
+    }
   };
   nextChapter = async () => {
-    if (this.props.htmlBook.flattenChapters.length > 0) {
+    if (this.props.htmlBook?.flattenChapters?.length > 0 && this.props.htmlBook?.rendition) {
       await this.props.htmlBook.rendition.nextChapter();
     }
   };
   prevChapter = async () => {
-    if (this.props.htmlBook.flattenChapters.length > 0) {
+    if (this.props.htmlBook?.flattenChapters?.length > 0 && this.props.htmlBook?.rendition) {
       await this.props.htmlBook.rendition.prevChapter();
     }
   };
   handleJumpChapter = async (event: any) => {
     let targetChapterIndex = parseInt(event.target.value.trim()) - 1;
-    await this.props.htmlBook.rendition.goToChapterIndex(targetChapterIndex);
+    if (this.props.htmlBook?.rendition) {
+      await this.props.htmlBook.rendition.goToChapterIndex(targetChapterIndex);
+    }
   };
   render() {
     if (!this.props.htmlBook) {
@@ -153,7 +180,7 @@ class ProgressPanel extends React.Component<
               this.setState({ targetPage: fieldVal });
             }}
             onBlur={(event) => {
-              if (event.target.value.trim()) {
+              if (event.target.value.trim() && this.props.htmlBook?.rendition) {
                 this.props.htmlBook.rendition.goToPage(
                   parseInt(event.target.value.trim())
                 );
