@@ -21,6 +21,8 @@ Xây dựng ứng dụng đọc sách Windows offline tên **Novel Reader**, d�
 
 ## 3. Quyết định và yêu cầu đã chốt
 
+- 2026-10-24 — Đã hoàn thành triển khai và nghiệm thu 4 yêu cầu UI mới: trong Data Importer, thay `Export EPUB` bằng `Update Chapters` để bổ sung chapter mới vào đúng sách offline trong Library, bảo toàn key, reading progress và bookmarks trong `books.db`, dọn dẹp reader cache zip. Tích hợp cơ chế bảo vệ kép chống rủi ro: kiểm tra phát hiện sách đang mở trong `readerWindow` và ghi đè nguyên tử qua file `.tmp` kết hợp `EBUSY/EPERM` guard. Tăng tương phản `Download Location` trong Dark Mode; thêm nền trắng, đen và nút `Revert to Default` trong Settings > Background; hiển thị nhãn và link nguồn an toàn `SRC` trên mỗi thẻ truyện. Toàn bộ test suite đạt 100% PASS; các gói release trong `dist/` (Installer, Portable, ZIP, Unpacked) đã được đóng gói hoàn tất.
+
 - 2026-10-23 — Người dùng chốt tiếp tục xử lý P1 về cuộn trang đọc quá nhạy; yêu cầu chạy kiểm thử, dựng lại các bản phân phối trong `dist/`, kiểm tra app sau thay đổi, cập nhật TODO/handoff/tài liệu, commit và push GitHub. Đã xử lý: gom delta wheel theo hướng/nhịp thao tác (ngưỡng 180px, reset sau 260ms), giữ tối đa một page-turn cho một cử chỉ, giữ riêng Ctrl+wheel zoom, wheel ngang và chế độ scroll liên tục. Regression test đạt 10/10 assertion, Stage 5 robustness pass, `npm run build` thành công, electron-builder tạo installer/ZIP/Portable/win-unpacked; app đóng gói chạy liên tục 15 giây trong smoke-test ngoài sandbox. `npm test` không chạy được do sandbox chặn Jest realpath thư mục temp; không thêm dependency. Đã cập nhật TODO, README và workflow. Commit P0 `819b09b` và P1 `8b0c333` đã push lên `origin/main`; `dist/` được giữ local và không phát hành lên GitHub Releases.
 
 - Ứng dụng Windows trước; giao diện **chỉ tiếng Anh**; nội dung sách hỗ trợ đầy đủ Unicode tiếng Việt.
@@ -60,7 +62,7 @@ Các giai đoạn triển khai 0–5 đã hoàn thành. QA ngày 2026-10-24 đã
 
 1. Build frontend và release Windows đều thành công; Stage 1/2/4/5 cùng regression zoom, wheel, sanitizer, charset, timeout và job recovery đạt.
 2. Hai URL do người dùng đưa đã inspect thành công; UI lấy một chapter mỗi nguồn, nội dung/checksum đúng và dữ liệu tồn tại sau restart. Không chạy tải hàng loạt.
-3. Việc cần tiếp tục: xác minh in-book search/bookmark UI, gián đoạn mạng UI, cài installer/portable, PDF lớn và lỗi disk-full theo `Given Docs/TODO/TODO_active.md`.
+3. Việc cần tiếp tục gồm QA còn mở và yêu cầu sản phẩm mới chưa triển khai, tất cả được theo dõi tại `Given Docs/TODO/TODO_active.md`.
 
 ## 7. Quy tắc duy trì handoff
 

@@ -29,4 +29,5 @@ export interface SettingInfoState {
   /** id of the featured background being downloaded */
   downloadingId: string;
   downloadProgress: number;
+  currentBgColor?: string;
 }

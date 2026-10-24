@@ -36,6 +36,9 @@ class BackgroundSetting extends React.Component<
       visibleFeatured: new Set<number>(),
       downloadingId: "",
       downloadProgress: 0,
+      currentBgColor:
+        ConfigService.getReaderConfig("backgroundColor") ||
+        "rgba(255,255,255,1)",
     };
   }
 
@@ -205,6 +208,34 @@ class BackgroundSetting extends React.Component<
     toast.success(this.props.t("Change successful"));
     ConfigService.setReaderConfig("textColor", "");
     ConfigService.setReaderConfig("backgroundColor", "");
+    this.setState({ currentBgColor: "rgba(255,255,255,1)" });
+  };
+
+  handleSelectBasicBackground = (type: "white" | "dark") => {
+    const isDark = type === "dark";
+    const bgColor = isDark ? "rgba(44,47,49,1)" : "rgba(255,255,255,1)";
+    const textColor = isDark ? "rgba(255,255,255,1)" : "rgba(0,0,0,1)";
+
+    ConfigService.setReaderConfig("backgroundColor", bgColor);
+    ConfigService.setReaderConfig("textColor", textColor);
+    ConfigService.setReaderConfig("appBackgroundImage", "");
+    ConfigService.setReaderConfig("readerBackgroundImage", "");
+
+    applyAppBackgroundImage();
+    this.props.handleReaderBackgroundImage?.("");
+
+    this.setState({
+      appBackgroundId: "",
+      readerBackgroundId: "",
+      currentBgColor: bgColor,
+    });
+
+    toast.success(this.props.t("Change successful"));
+  };
+
+  handleRevertToDefault = () => {
+    this.handleSelectBasicBackground("white");
+    toast.success(this.props.t("Reverted to default"));
   };
 
   getFeaturedImage = (index: number): BackgroundImage | undefined => {
@@ -479,11 +510,69 @@ class BackgroundSetting extends React.Component<
     );
   };
 
+  renderBasicBackgrounds = () => {
+    const { appBackgroundId, readerBackgroundId, currentBgColor } = this.state;
+    const isCustomImageActive = !!(appBackgroundId || readerBackgroundId);
+    const isWhiteActive =
+      !isCustomImageActive &&
+      (currentBgColor === "rgba(255,255,255,1)" ||
+        currentBgColor === "" ||
+        !currentBgColor);
+    const isDarkActive =
+      !isCustomImageActive && currentBgColor === "rgba(44,47,49,1)";
+
+    return (
+      <div className="background-basic-section">
+        <div className="background-basic-header">
+          <span className="background-basic-title">
+            <Trans>Basic Backgrounds</Trans>
+          </span>
+          <button
+            className="background-revert-btn"
+            onClick={this.handleRevertToDefault}
+            title="Reset background and text color to default white"
+          >
+            ↺ <Trans>Revert to Default</Trans>
+          </button>
+        </div>
+        <div className="background-basic-list">
+          <div
+            className={`background-basic-card background-card-white${
+              isWhiteActive ? " active-bg-item" : ""
+            }`}
+            onClick={() => this.handleSelectBasicBackground("white")}
+            title="Pure White Background"
+          >
+            <div className="background-card-preview white-preview" />
+            <div className="background-card-label">
+              <Trans>White (Default)</Trans>
+            </div>
+            {isWhiteActive && <span className="background-card-check">✓</span>}
+          </div>
+          <div
+            className={`background-basic-card background-card-dark${
+              isDarkActive ? " active-bg-item" : ""
+            }`}
+            onClick={() => this.handleSelectBasicBackground("dark")}
+            title="Dark Background"
+          >
+            <div className="background-card-preview dark-preview" />
+            <div className="background-card-label">
+              <Trans>Dark</Trans>
+            </div>
+            {isDarkActive && <span className="background-card-check">✓</span>}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   render() {
     const { images, previewImage, previewFeatured, loadedUrls, isLoading } =
       this.state;
     return (
       <>
+        {this.renderBasicBackgrounds()}
         <div className="background-setting-grid">
           {isLoading ? (
             <div className="background-setting-empty">

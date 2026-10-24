@@ -292,6 +292,48 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
     }
   };
 
+  handleUpdateChapters = async (bookId: string) => {
+    if (!isElectron || !window.electronAPI) return;
+    const novel = this.state.savedNovels.find((n) => n.bookId === bookId);
+    const confirmUpdate = window.confirm(
+      `Update chapters for "${novel?.title || bookId}" into Library?\nExisting bookmarks and reading progress will be preserved.`
+    );
+    if (!confirmUpdate) return;
+
+    toast.loading('Updating chapters in Library...', { id: 'update_lib' });
+    try {
+      const res = await window.electronAPI.invoke('novel-update-library-book', bookId);
+      if (res && res.success) {
+        if (res.data?.noNewChapters) {
+          toast(res.data.message || 'Book is already up to date.', { id: 'update_lib', icon: 'ℹ️' });
+        } else {
+          toast.success(
+            `"${res.data.bookName}" updated! (${res.data.totalChapters} chapters now in Library)`,
+            { id: 'update_lib' }
+          );
+        }
+        this.loadSavedNovels();
+      } else {
+        toast.error(`Update failed: ${res.error}`, { id: 'update_lib', duration: 4000 });
+      }
+    } catch (err: any) {
+      toast.error(`Error: ${err.message}`, { id: 'update_lib' });
+    }
+  };
+
+  handleOpenExternal = async (url: string) => {
+    if (!url) return;
+    if (isElectron && window.electronAPI) {
+      try {
+        await window.electronAPI.invoke('open-external', url);
+      } catch (e: any) {
+        toast.error(`Could not open link: ${e.message}`);
+      }
+    } else {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   handleImportToLibrary = async (bookId: string) => {
     if (!isElectron || !window.electronAPI) return;
     toast.loading('Importing EPUB into Library...', { id: 'import_lib' });
@@ -355,35 +397,12 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
         </div>
 
         {/* Storage Location Bar */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '10px 14px',
-          background: 'rgba(0, 0, 0, 0.03)',
-          borderRadius: '8px',
-          marginBottom: '18px',
-          border: '1px solid rgba(0, 0, 0, 0.06)',
-          flexWrap: 'wrap',
-          gap: '10px'
-        }}>
+        <div className="importer-download-location-bar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '260px' }}>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#444' }}>
+            <span className="importer-download-location-label">
               💾 Download Location:
             </span>
-            <code style={{
-              fontSize: '12px',
-              background: '#fff',
-              padding: '3px 8px',
-              borderRadius: '4px',
-              border: '1px solid #ddd',
-              userSelect: 'all',
-              flex: 1,
-              maxWidth: '480px',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
-            }}>
+            <code className="importer-download-location-code">
               {this.state.storageBaseDir || 'D:\\Ebook\\Novel Reader'}
             </code>
           </div>
@@ -623,12 +642,30 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                       </div>
                     )}
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '16px', color: '#222' }}>{novel.title}</div>
-                      <div style={{ fontSize: '13px', color: '#666', marginTop: '2px' }}>Author: {novel.author}</div>
-                      <div style={{ fontSize: '12px', color: '#888', marginTop: '4px' }}>
+                      <div style={{ fontWeight: 700, fontSize: '16px', color: 'var(--text-color, #222)' }}>{novel.title}</div>
+                      <div style={{ fontSize: '13px', color: 'var(--text-weak, #666)', marginTop: '2px' }}>Author: {novel.author}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-weak, #888)', marginTop: '4px' }}>
                         Downloaded: <strong>{novel.totalDownloaded || (novel.chapters ? novel.chapters.filter(c => c.status === 'completed').length : 0)}</strong> chapters
                       </div>
-                      <div style={{ fontSize: '11px', color: '#aaa', marginTop: '2px' }}>
+                      <div className="saved-novel-src">
+                        <span className="saved-novel-src-label">SRC</span>
+                        {novel.url && /^https?:\/\//i.test(novel.url) ? (
+                          <a
+                            className="saved-novel-src-link"
+                            href={novel.url}
+                            title={novel.url}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              this.handleOpenExternal(novel.url);
+                            }}
+                          >
+                            {novel.url}
+                          </a>
+                        ) : (
+                          <span className="saved-novel-src-empty">Source unavailable</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-weak, #aaa)', marginTop: '4px' }}>
                         Updated: {new Date(novel.updatedAt).toLocaleString()}
                       </div>
                     </div>
@@ -650,9 +687,11 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                     </button>
                     <button
                       className="importer-btn-secondary"
-                      onClick={() => this.handleExportEpub(novel.bookId)}
+                      style={{ background: '#fa8c16', color: '#fff', borderColor: '#fa8c16' }}
+                      title="Update newly downloaded chapters into existing Library book"
+                      onClick={() => this.handleUpdateChapters(novel.bookId)}
                     >
-                      Export EPUB
+                      🔄 Update Chapters
                     </button>
                     <button
                       className="importer-btn-secondary"
