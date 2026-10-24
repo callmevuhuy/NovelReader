@@ -280,7 +280,46 @@ class GenericNovelAdapter extends BaseAdapter {
       }
     }
 
-    // Strategy D: If single chapter or one-shot URL with no TOC
+    // Strategy D: Multi-page Post Pagination (e.g. WordPress <!--nextpage-->, WP-PageNavi, .page-links)
+    if (chapters.length === 0) {
+      const pagenaviLinks = Array.from(doc.querySelectorAll(
+        '.wp-pagenavi a, .page-links a, .post-page-numbers, [class*="pagenavi"] a, .entry-content .pagination a'
+      ));
+
+      const baseStoryUrl = novelUrl.replace(/\/+$/, '') + '/';
+      const pageNumbers = new Map();
+      pageNumbers.set(1, baseStoryUrl);
+
+      for (const a of pagenaviLinks) {
+        const href = a.getAttribute('href');
+        const text = this.cleanText(a.textContent);
+        if (!href || href.startsWith('#') || href.startsWith('javascript:')) continue;
+        const fullHref = new URL(href, baseStoryUrl).href;
+
+        const subPath = fullHref.replace(baseStoryUrl, '').replace(/\/+$/, '');
+        let num = null;
+        if (/^\d+$/.test(subPath)) {
+          num = parseInt(subPath, 10);
+        } else if (/^\d+$/.test(text)) {
+          num = parseInt(text, 10);
+        }
+        if (num && num > 1) {
+          pageNumbers.set(num, fullHref);
+        }
+      }
+
+      if (pageNumbers.size > 1) {
+        const sortedNums = Array.from(pageNumbers.keys()).sort((a, b) => a - b);
+        for (const num of sortedNums) {
+          chapters.push({
+            title: `Chương ${num}`,
+            url: pageNumbers.get(num)
+          });
+        }
+      }
+    }
+
+    // Strategy E: If single chapter or one-shot URL with no TOC
     if (chapters.length === 0) {
       chapters.push({
         title: title || 'Chương 1',
@@ -380,7 +419,8 @@ class GenericNovelAdapter extends BaseAdapter {
     const removeSelectors = [
       'script', 'style', 'iframe', 'noscript', '.ads', '.ad-box',
       '.adsbygoogle', '.sharedaddy', '.wp-manga-nav', '.navigation',
-      '.header', '.footer', '.comment-area', '#comments'
+      '.header', '.footer', '.comment-area', '#comments',
+      '.wp-pagenavi', '.page-links', '.post-page-numbers'
     ];
     removeSelectors.forEach(sel => {
       doc.querySelectorAll(sel).forEach(el => el.remove());
