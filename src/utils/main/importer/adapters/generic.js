@@ -288,6 +288,55 @@ class GenericNovelAdapter extends BaseAdapter {
       });
     }
 
+    // Pagination discovery for multi-page chapter lists
+    if (chapters.length > 0 && chapters.length < 5000) {
+      try {
+        const pageLinks = Array.from(doc.querySelectorAll(
+          '.pagination a, ul.pagination a, .page-nav a, a.page-numbers, .nav-links a, a[href*="page="], a[href*="/trang-"]'
+        ));
+        const visitedPages = new Set([novelUrl]);
+        const pagesToVisit = [];
+        for (const pl of pageLinks) {
+          const href = pl.getAttribute('href');
+          if (href && !href.startsWith('#') && !href.startsWith('javascript:')) {
+            const fullUrl = new URL(href, novelUrl).href;
+            if (!visitedPages.has(fullUrl)) {
+              visitedPages.add(fullUrl);
+              pagesToVisit.push(fullUrl);
+            }
+          }
+        }
+
+        const maxPages = Math.min(pagesToVisit.length, 15);
+        for (let pIdx = 0; pIdx < maxPages; pIdx++) {
+          if (Date.now() >= deadlineAt - 5000) break;
+          const pageUrl = pagesToVisit[pIdx];
+          try {
+            const pageHtml = await requestWithinDeadline(pageUrl);
+            const pageDoc = new JSDOM(pageHtml, { url: pageUrl }).window.document;
+            const extraAnchors = Array.from(pageDoc.querySelectorAll(
+              '.listing-chapters a, .list-chapter a, #list-chapter a, .chapter-list a, .wp-manga-chapter a, ul.chapters a, .table-of-contents a, .list-chap a, a[href]'
+            ));
+            for (const a of extraAnchors) {
+              const href = a.getAttribute('href');
+              const text = this.cleanText(a.textContent);
+              if (!href || href === '#' || href.startsWith('javascript:')) continue;
+              const isChap = /(chuong|chapter|chap|phan|hoi|tiet|c)[\-_]?\d+/i.test(href) ||
+                             /^(chương|chapter|phần|hồi|tiết|chap)\s*\d+/i.test(text);
+              const fullHref = new URL(href, pageUrl).href;
+              if (isChap && !seen.has(fullHref)) {
+                seen.add(fullHref);
+                chapters.push({
+                  title: text || `Chapter ${chapters.length + 1}`,
+                  url: fullHref
+                });
+              }
+            }
+          } catch (pErr) {}
+        }
+      } catch (e) {}
+    }
+
     // Detect if chapters are listed in descending order (e.g. Chapter 90 down to Chapter 1)
     if (chapters.length >= 2) {
       const numFirst = this.extractChapterNumber(chapters[0].title) || this.extractChapterNumber(chapters[0].url);
@@ -393,6 +442,19 @@ class GenericNovelAdapter extends BaseAdapter {
         contentEl = el;
         break;
       }
+    }
+
+    // Mozilla Readability fallback for clean content extraction on any modern web layout
+    if (!contentEl) {
+      try {
+        const { Readability } = require('@mozilla/readability');
+        const reader = new Readability(doc.cloneNode(true));
+        const article = reader.parse();
+        if (article && article.content) {
+          const artDom = new JSDOM(article.content);
+          contentEl = artDom.window.document.body;
+        }
+      } catch (readabilityErr) {}
     }
 
     // Largest text container fallback if no known selector matched

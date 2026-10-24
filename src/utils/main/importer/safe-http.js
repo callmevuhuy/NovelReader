@@ -45,10 +45,34 @@ async function resolvePublicAddress(hostname) {
     return { address: normalized, family: literalFamily };
   }
 
-  const addresses = await dns.lookup(normalized, { all: true, verbatim: true });
-  const publicAddress = addresses.find(item => item.family === 4 && isPublicAddress(item.address)) ||
+  let addresses = [];
+  try {
+    addresses = await dns.lookup(normalized, { all: true, verbatim: true });
+  } catch (e) {
+    // If system DNS lookup fails or errors, fallback to trusted public resolvers below
+  }
+
+  let publicAddress = addresses.find(item => item.family === 4 && isPublicAddress(item.address)) ||
     addresses.find(item => item.family === 6 && isPublicAddress(item.address));
+
+  // If system DNS failed or returned only private/loopback IPs (e.g. 127.0.0.1 from ISP DNS sinkholing),
+  // fallback to trusted public resolvers (Cloudflare 1.1.1.1, Google 8.8.8.8)
   if (!publicAddress || addresses.some(item => !isPublicAddress(item.address))) {
+    try {
+      const { Resolver } = require('dns').promises;
+      const resolver = new Resolver();
+      resolver.setServers(['1.1.1.1', '8.8.8.8', '1.0.0.1', '8.8.4.4']);
+      const resolvedIpv4 = await resolver.resolve4(normalized);
+      const validPublic = (resolvedIpv4 || []).filter(ip => isPublicAddress(ip));
+      if (validPublic.length > 0) {
+        publicAddress = { address: validPublic[0], family: 4 };
+      }
+    } catch (err) {
+      // Ignore fallback resolver errors
+    }
+  }
+
+  if (!publicAddress) {
     throw new Error('URL host does not resolve exclusively to public IP addresses.');
   }
   return publicAddress;
@@ -71,6 +95,50 @@ function requestText(rawUrl, options = {}, retries = 2, redirects = 0, deadlineA
         }
         const address = await resolvePublicAddress(parsed.hostname);
         if (timedOut || Date.now() >= deadline) throw timeoutError();
+
+        // If running inside Electron main process, prefer Chromium's net.fetch for TLS fingerprint and Cloudflare resilience
+        let electronNet = null;
+        try {
+          const electron = require('electron');
+          if (electron && electron.net && typeof electron.net.fetch === 'function') {
+            electronNet = electron.net;
+          }
+        } catch (e) {}
+
+        if (electronNet) {
+          try {
+            const controller = new AbortController();
+            const fetchTimeout = Math.min(options.timeout || REQUEST_TIMEOUT_MS, deadline - Date.now());
+            const timer = setTimeout(() => controller.abort(), fetchTimeout);
+            const fetchRes = await electronNet.fetch(rawUrl, {
+              method: options.method || 'GET',
+              headers: options.headers || {},
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+            const status = fetchRes.status || 0;
+            if (status >= 300 && status < 400 && fetchRes.headers.get('location')) {
+              if (redirects >= MAX_REDIRECTS) return reject(new Error('Too many redirects; request stopped.'));
+              const destination = new URL(fetchRes.headers.get('location'), parsed).href;
+              return resolve(requestText(destination, options, retries, redirects + 1, deadline));
+            }
+            if (status === 403 || status === 429) {
+              return reject(new Error(`Blocked by server: HTTP ${status}. Operation stopped.`));
+            }
+            if (status !== 200) {
+              return reject(new Error(`Server returned HTTP ${status} for ${parsed.href}`));
+            }
+            const text = await fetchRes.text();
+            if (text.length > (options.maxBytes || MAX_RESPONSE_BYTES)) {
+              return reject(new Error('Response exceeded the 10 MB safety limit.'));
+            }
+            return resolve(text);
+          } catch (netErr) {
+            if (timedOut || Date.now() >= deadline) return reject(timeoutError());
+            // If net.fetch failed with something other than abort, continue to fallback below
+          }
+        }
+
         const transport = parsed.protocol === 'https:' ? https : http;
         const requestTimeout = Math.min(options.timeout || REQUEST_TIMEOUT_MS, deadline - Date.now());
         request = transport.request(parsed, {

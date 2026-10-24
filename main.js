@@ -2076,6 +2076,19 @@ const applyCorsToRendererRequests = () => {
 };
 
 app.on("ready", async () => {
+  if (typeof app.configureHostResolver === "function") {
+    try {
+      app.configureHostResolver({
+        secureDnsMode: "automatic",
+        secureDnsServers: [
+          "https://cloudflare-dns.com/dns-query",
+          "https://dns.google/dns-query"
+        ]
+      });
+    } catch (e) {
+      // Ignore host resolver failure
+    }
+  }
   registerNovelImporterIpc();
   applyCorsToRendererRequests();
   await applyProxyToSession();
