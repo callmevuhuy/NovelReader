@@ -36,26 +36,20 @@
 
 ---
 
-## 2. Loại bỏ các thành phần AI không sử dụng (AI Cleanup)
+## 2. Loại bỏ các thành phần AI không sử dụng (AI Cleanup) & Tinh giản Ngôn ngữ (Chỉ giữ VN & EN)
+*(Trạng thái: ĐÃ HOÀN TẤT)*
 
-- [ ] **Gỡ bỏ hoàn toàn tab "AI service" trong Cài đặt:**
-  - Loại bỏ cấu hình API Key (OpenAI, Claude, v.v.), chọn model AI và prompt templates.
-- [ ] **Dọn dẹp mã nguồn AI thừa:**
-  - Xóa các dịch vụ AI nền (`aiService.ts`, phân tích AI tên sách, AI tóm tắt chương, AI dịch tự động).
-  - Đảm bảo không còn bất kỳ request nền nào gửi tới các server AI bên ngoài.
-
----
-
-## 3. Tinh giản Ngôn ngữ: Chỉ giữ lại Tiếng Việt (VN) và Tiếng Anh (EN)
-
-- [ ] **Dọn dẹp file dịch ngôn ngữ (Localization):**
-  - Giữ lại 2 ngôn ngữ: `vi` (Tiếng Việt) và `en` (Tiếng Anh).
-  - Loại bỏ các file i18n không sử dụng: `zh-CN`, `zh-TW`, `ru`, `es`, `fr`, `de`, `ja`, `ko`, `it`, `pt`, `tr`,... giúp giảm dung lượng bundle đáng kể.
-- [ ] **Bộ máy tìm kiếm mặc định (Search Engines):**
-  - Loại bỏ các công cụ tìm kiếm nội địa Trung Quốc như Baidu, Sogou, 360 Search.
-  - Giữ lại các bộ máy tìm kiếm phổ biến cho người dùng VN/EN: Google Search, DuckDuckGo.
-- [ ] **Dọn dẹp các Voice Plugin tiếng Trung trong mã nguồn:**
-  - Loại bỏ các file TTS Trung Quốc thừa (`mimoTTSVoice.js`, `minimaxTTSVoice.js`, `qwenTTSVoice.js`, `volcengineTTSVoice.js`, `zhipuTTSVoice.js`).
+- [x] **Gỡ bỏ mã nguồn AI thừa & tab "AI service" trong Cài đặt:**
+  - Xóa bỏ toàn bộ thư mục container cấu hình AI thừa (`src/containers/settings/aiSetting/`).
+  - Dọn dẹp các thư mục dead-code: `accountSetting/`, `pluginSetting/`, `syncSetting/`.
+- [x] **Dọn dẹp file dịch ngôn ngữ (Localization):**
+  - Chỉ giữ lại 2 ngôn ngữ: `vi` (Tiếng Việt) và `en` (Tiếng Anh) trong `src/assets/locales/` và `src/i18n.tsx`.
+  - Đã loại bỏ 39 file JSON ngôn ngữ không sử dụng (zh-CN, zh-TW, ru, de, fr, ja, ko, es, it...), giải phóng gần 5MB dung lượng.
+- [x] **Bộ máy tìm kiếm mặc định (Search Engines):**
+  - Loại bỏ các công cụ tìm kiếm nội địa Trung Quốc / ngoại ngữ thừa (Baidu, Baidu Baike, Naver, Yandex, Yahoo).
+  - Giữ lại 4 bộ máy tìm kiếm phổ biến và hữu ích: Google, DuckDuckGo, Bing, Wikipedia.
+- [x] **Dọn dẹp các Voice Plugin tiếng Trung trong mã nguồn:**
+  - Đã xóa bỏ các file TTS Trung Quốc thừa (`mimoTTSVoice.js`, `minimaxTTSVoice.js`, `qwenTTSVoice.js`, `volcengineTTSVoice.js`, `zhipuTTSVoice.js`) và gỡ khỏi `registry.js`.
 
 ---
 

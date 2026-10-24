@@ -26,13 +26,12 @@
   - Vô hiệu hóa hộp thoại đòi mua Pro / gia hạn bản quyền (`SupportDialog`).
   - Gỡ bỏ Cửa hàng Plugin (`Plugins` tab) khỏi Cài đặt và loại bỏ các plugin AI thương mại trả phí.
   - Vô hiệu hóa polling đồng bộ đám mây ngầm tốn tài nguyên (`scheduledSyncTimer`), bảo tồn nguyên vẹn **Sao lưu & Khôi phục cục bộ** (JSON/ZIP/Snapshots).
-- [ ] **1.2 Loại bỏ các thành phần AI không sử dụng:**
-  - Gỡ bỏ hoàn toàn tab `AI service` trong Cài đặt (API Key, model, prompt).
-  - Xóa code phân tích AI nền và dịch tự động.
-- [ ] **1.3 Tinh giản Ngôn ngữ (Chỉ giữ VN & EN):**
-  - Giữ lại 2 ngôn ngữ: `vi` (Tiếng Việt) và `en` (Tiếng Anh).
-  - Loại bỏ các file i18n không sử dụng (zh-CN, ru, de, fr, ja, ko...) và các file TTS Trung Quốc thừa.
-  - Dọn dẹp công cụ tìm kiếm chỉ giữ Google & DuckDuckGo.
+- [x] **1.2 Loại bỏ các thành phần AI không sử dụng:**
+  - Gỡ bỏ hoàn toàn mã nguồn `aiSetting/` trong Cài đặt và dọn dẹp các module dead code `accountSetting/`, `pluginSetting/`, `syncSetting/`.
+- [x] **1.3 Tinh giản Ngôn ngữ (Chỉ giữ VN & EN):**
+  - Giữ lại 2 ngôn ngữ: `vi` (Tiếng Việt) và `en` (Tiếng Anh). Đã loại bỏ 39 file JSON ngôn ngữ thừa (~5MB).
+  - Loại bỏ các file TTS Trung Quốc thừa (`mimoTTSVoice`, `minimaxTTSVoice`, `qwenTTSVoice`, `volcengineTTSVoice`, `zhipuTTSVoice`).
+  - Dọn dẹp công cụ tìm kiếm chỉ giữ Google, DuckDuckGo, Bing & Wikipedia.
 - [ ] **1.4 Tái cấu trúc hộp thoại Cài đặt (Settings Dialog):**
   - Thu gọn từ 13 mục rời rạc xuống **7 nhóm chức năng thiết thực**:
     1. ⚙️ **Chung (General)**: Khởi động, ngôn ngữ VN/EN, khay hệ thống.
