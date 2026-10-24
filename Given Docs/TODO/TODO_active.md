@@ -43,5 +43,6 @@
 
 ## Backlog riêng, không thuộc việc cấp thiết này
 
+- Kế hoạch tinh giản & loại bỏ tính năng thừa / Pro / ngoại ngữ: [`TODO_streamline_app.md`](TODO_streamline_app.md).
 - Tải/đóng gói hình ảnh trong chương: [`TODO_novel_images.md`](TODO_novel_images.md).
 - Các adapter bị loại khỏi phạm vi hiện tại: [`TODO_ao3.md`](TODO_ao3.md), [`TODO_lightnovel.md`](TODO_lightnovel.md), [`TODO_wattpad.md`](TODO_wattpad.md).
