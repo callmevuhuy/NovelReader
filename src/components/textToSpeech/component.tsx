@@ -162,16 +162,22 @@ class TextToSpeech extends React.Component<
           ConfigService.setReaderConfig("voiceEngine", "system");
         }
       }
-      if (!voiceName && !voiceEngine && this.voices.length > 0) {
+      if ((!voiceName || voiceEngine === "official-ai-voice-plugin") && this.voices.length > 0) {
         let defaultVoice =
           this.voices.find(
-            (item) => item.plugin !== "official-ai-voice-plugin"
-          ) || this.voices[0];
+            (item) => item.name === "vi-VN-HoaiMyNeural"
+          ) ||
+          this.voices.find((item) => item.plugin === "edge-tts") ||
+          this.voices[0];
         ConfigService.setReaderConfig("voiceName", defaultVoice.name);
         ConfigService.setReaderConfig(
           "voiceEngine",
           defaultVoice.plugin || "system"
         );
+        if (defaultVoice.locale) {
+          ConfigService.setReaderConfig("voiceLocale", defaultVoice.locale);
+          this.setState({ voiceLocale: defaultVoice.locale });
+        }
       }
     }
   }
@@ -261,6 +267,9 @@ class TextToSpeech extends React.Component<
       navigator.language ||
       "en";
     const normalizedCode = voiceCode.toLowerCase().split("-")[0];
+    if (normalizedCode === "vi") {
+      return "Xin chào, đây là giọng đọc thử nghiệm trên Novel Reader.";
+    }
     const speech =
       KookitConfig.SpeechList.find((item) => item.code === normalizedCode) ||
       KookitConfig.SpeechList[0];
@@ -301,34 +310,39 @@ class TextToSpeech extends React.Component<
       return;
     }
 
-    if (engine === "official-ai-voice-plugin") {
-      if (!this.props.isAuthed) {
-        toast(this.props.t("Please upgrade to Pro to use this feature"));
+    let audioPath = "";
+    if (engine === "edge-tts") {
+      audioPath = await TTSUtil.getAudioPath(
+        previewText,
+        speed * 100 - 100,
+        engine,
+        null,
+        voice,
+        true
+      );
+    } else {
+      const plugin = this.props.plugins.find((item) => item.key === engine);
+      if (!plugin) {
+        toast.error(this.props.t("Audio loading failed, stopped playback"));
         return;
       }
-      await fetchUserInfo();
+      const pluginVoice = (plugin.voiceList as any[]).find(
+        (item) => item.name === voiceName
+      );
+      if (!pluginVoice) {
+        toast.error(this.props.t("Audio loading failed, stopped playback"));
+        return;
+      }
+      audioPath = await TTSUtil.getAudioPath(
+        previewText,
+        speed * 100 - 100,
+        engine,
+        plugin,
+        pluginVoice,
+        true
+      );
     }
 
-    const plugin = this.props.plugins.find((item) => item.key === engine);
-    if (!plugin) {
-      toast.error(this.props.t("Audio loading failed, stopped playback"));
-      return;
-    }
-    const pluginVoice = (plugin.voiceList as any[]).find(
-      (item) => item.name === voiceName
-    );
-    if (!pluginVoice) {
-      toast.error(this.props.t("Audio loading failed, stopped playback"));
-      return;
-    }
-    const audioPath = await TTSUtil.getAudioPath(
-      previewText,
-      speed * 100 - 100,
-      engine,
-      plugin,
-      pluginVoice,
-      true
-    );
     if (!audioPath) {
       toast.error(this.props.t("Audio loading failed, stopped playback"));
       return;
@@ -384,22 +398,6 @@ class TextToSpeech extends React.Component<
     return voiceList;
   };
   handleStartAudio = async () => {
-    if (
-      this.props.isAuthed &&
-      ConfigService.getReaderConfig("voiceEngine") !== "system"
-    ) {
-      toast.loading(this.props.t("Loading audio, please wait..."), {
-        id: "tts-load",
-      });
-      await fetchUserInfo();
-    }
-    if (
-      ConfigService.getReaderConfig("voiceEngine") ===
-        "official-ai-voice-plugin" &&
-      !this.props.isAuthed
-    ) {
-      ConfigService.setReaderConfig("voiceEngine", "system");
-    }
     // 每次开始朗读前刷新文本规则（replace / delete）
     TTSUtil.setTextRules(getTextRules(this.props.currentBook?.key));
     this.handleStartSpeech();
@@ -728,7 +726,8 @@ class TextToSpeech extends React.Component<
           this.nodeList,
           10,
           true,
-          node.voiceEngine === "official-ai-voice-plugin"
+          node.voiceEngine === "official-ai-voice-plugin" ||
+            node.voiceEngine === "edge-tts"
         );
         toast.dismiss("tts-load");
         if (result === "error") {
@@ -750,7 +749,8 @@ class TextToSpeech extends React.Component<
         this.nodeList,
         20,
         false,
-        node.voiceEngine === "official-ai-voice-plugin"
+        node.voiceEngine === "official-ai-voice-plugin" ||
+          node.voiceEngine === "edge-tts"
       );
       let res = await this.handleSpeech(index);
       if (res === "error") {
@@ -1169,17 +1169,6 @@ class TextToSpeech extends React.Component<
                 return;
               }
               const newEngine = voice.plugin || "system";
-              if (
-                newEngine === "official-ai-voice-plugin" &&
-                !this.props.isAuthed
-              ) {
-                toast(
-                  this.props.t("Please upgrade to Pro to use this feature")
-                );
-                this.props.handleSetting(true);
-                this.props.handleSettingMode("account");
-                return;
-              }
               ConfigService.setReaderConfig("voiceEngine", newEngine);
               if (
                 voice.plugin === "official-ai-voice-plugin" &&
@@ -1262,338 +1251,7 @@ class TextToSpeech extends React.Component<
             <Trans>Add new voice</Trans>
           </span>
         </div>
-        {/* Multi-role reading section */}
-        <div
-          className="setting-dialog-new-title"
-          style={{
-            marginLeft: "20px",
-            width: "88%",
-            marginTop: "20px",
-            fontWeight: 500,
-          }}
-        >
-          <span style={{ width: "calc(100% - 50px)" }}>
-            <Trans>AI multi-role speech</Trans>
-            <span style={{ fontSize: "13px", color: "#f16464" }}> (Pro)</span>
-          </span>
-
-          <span
-            className="single-control-switch"
-            onClick={() => {
-              this.handleMultiRoleToggle(!this.state.multiRoleEnabled);
-            }}
-            style={this.state.multiRoleEnabled ? {} : { opacity: 0.6 }}
-          >
-            <span
-              className="single-control-button"
-              style={
-                this.state.multiRoleEnabled
-                  ? {
-                      transform: "translateX(20px)",
-                      transition: "transform 0.5s ease",
-                    }
-                  : {
-                      transform: "translateX(0px)",
-                      transition: "transform 0.5s ease",
-                    }
-              }
-            ></span>
-          </span>
-        </div>
-        <p
-          className="setting-option-subtitle"
-          style={{ marginLeft: "20px", marginRight: "20px" }}
-        >
-          <Trans>
-            {
-              "Use AI to analyze books, with different characters reading aloud in different voices"
-            }
-          </Trans>
-        </p>
-        {this.state.multiRoleEnabled && (
-          <>
-            {/* Voice Type Selection */}
-            <div
-              className="setting-dialog-new-title"
-              style={{ marginLeft: "20px", width: "88%", fontWeight: 500 }}
-            >
-              <Trans>Voice type</Trans>
-              <select
-                name=""
-                className="lang-setting-dropdown"
-                id="multi-role-voice-type"
-                value={this.state.multiRoleVoiceType}
-                onChange={(event) => {
-                  if (event.target.value === this.state.multiRoleVoiceType)
-                    return;
-                  this.setState({ multiRoleVoiceType: event.target.value });
-                  ConfigService.setReaderConfig(
-                    "multiRoleVoiceType",
-                    event.target.value
-                  );
-                  // 切换声音类型后清除各角色旧类型的 voice/engine 配置，
-                  // 避免遗留“系统声音 + AI 引擎”之类的混合组合
-                  ["Narrator", "Male", "Female", "Child"].forEach((role) => {
-                    ConfigService.setReaderConfig(`multiRole${role}Voice`, "");
-                    ConfigService.setReaderConfig(`multiRole${role}Engine`, "");
-                  });
-                  this.setState({
-                    multiRoleNarratorVoice: "",
-                    multiRoleNarratorEngine: "",
-                    multiRoleMaleVoice: "",
-                    multiRoleMaleEngine: "",
-                    multiRoleFemaleVoice: "",
-                    multiRoleFemaleEngine: "",
-                    multiRoleChildVoice: "",
-                    multiRoleChildEngine: "",
-                  });
-                  toast(this.props.t("Please reselect voices for all roles"));
-                }}
-              >
-                <option value="" className="lang-setting-option">
-                  {this.props.t("Please select")}
-                </option>
-                <option value="system" className="lang-setting-option">
-                  {this.props.t("System voice")}
-                </option>
-                <option
-                  value="official-ai-voice-plugin"
-                  className="lang-setting-option"
-                >
-                  {this.props.t("Official AI Voice")}
-                </option>
-                <option value="custom" className="lang-setting-option">
-                  {this.props.t("Custom voice")}
-                </option>
-              </select>
-            </div>
-            {/* Narrator voice */}
-            <div
-              className="setting-dialog-new-title"
-              style={{ marginLeft: "20px", width: "88%", fontWeight: 500 }}
-            >
-              {this.renderVoicePreviewLabel(
-                "Narrator voice",
-                this.state.multiRoleNarratorVoice,
-                this.state.multiRoleNarratorEngine
-              )}
-              <select
-                name=""
-                className="lang-setting-dropdown"
-                id="multi-role-narrator-voice"
-                value={
-                  this.state.multiRoleNarratorVoice
-                    ? [
-                        this.state.multiRoleNarratorVoice,
-                        this.state.multiRoleNarratorEngine,
-                      ].join("#")
-                    : ""
-                }
-                onChange={(event) => {
-                  let selectedValue = event.target.value;
-                  let [voiceName, plugin] = selectedValue.split("#");
-                  ConfigService.setReaderConfig(
-                    "multiRoleNarratorVoice",
-                    voiceName
-                  );
-                  ConfigService.setReaderConfig(
-                    "multiRoleNarratorEngine",
-                    plugin || "system"
-                  );
-                  this.setState({
-                    multiRoleNarratorVoice: voiceName,
-                    multiRoleNarratorEngine: plugin || "system",
-                  });
-                  toast.success(this.props.t("Setup successful"));
-                }}
-              >
-                <option value="" className="lang-setting-option">
-                  {this.props.t("Please select")}
-                </option>
-                {this.getVoicesByType(this.state.multiRoleVoiceType).map(
-                  (item) => (
-                    <option
-                      value={[item.name, item.plugin].join("#")}
-                      key={[item.name, item.plugin].join("#")}
-                      className="lang-setting-option"
-                    >
-                      {this.props.t(item.displayName || item.name)}
-                    </option>
-                  )
-                )}
-              </select>
-            </div>
-            {/* Male voice */}
-            <div
-              className="setting-dialog-new-title"
-              style={{ marginLeft: "20px", width: "88%", fontWeight: 500 }}
-            >
-              {this.renderVoicePreviewLabel(
-                "Male voice",
-                this.state.multiRoleMaleVoice,
-                this.state.multiRoleMaleEngine
-              )}
-              <select
-                name=""
-                className="lang-setting-dropdown"
-                id="multi-role-male-voice"
-                value={
-                  this.state.multiRoleMaleVoice
-                    ? [
-                        this.state.multiRoleMaleVoice,
-                        this.state.multiRoleMaleEngine,
-                      ].join("#")
-                    : ""
-                }
-                onChange={(event) => {
-                  let selectedValue = event.target.value;
-                  let [voiceName, plugin] = selectedValue.split("#");
-                  ConfigService.setReaderConfig(
-                    "multiRoleMaleVoice",
-                    voiceName
-                  );
-                  ConfigService.setReaderConfig(
-                    "multiRoleMaleEngine",
-                    plugin || "system"
-                  );
-                  this.setState({
-                    multiRoleMaleVoice: voiceName,
-                    multiRoleMaleEngine: plugin || "system",
-                  });
-                  toast.success(this.props.t("Setup successful"));
-                }}
-              >
-                <option value="" className="lang-setting-option">
-                  {this.props.t("Please select")}
-                </option>
-                {this.getVoicesByType(this.state.multiRoleVoiceType)
-                  .filter((item) => !item.gender || item.gender === "male")
-                  .map((item) => (
-                    <option
-                      value={[item.name, item.plugin].join("#")}
-                      key={[item.name, item.plugin].join("#")}
-                      className="lang-setting-option"
-                    >
-                      {this.props.t(item.displayName || item.name)}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            {/* Female voice */}
-            <div
-              className="setting-dialog-new-title"
-              style={{ marginLeft: "20px", width: "88%", fontWeight: 500 }}
-            >
-              {this.renderVoicePreviewLabel(
-                "Female voice",
-                this.state.multiRoleFemaleVoice,
-                this.state.multiRoleFemaleEngine
-              )}
-              <select
-                name=""
-                className="lang-setting-dropdown"
-                id="multi-role-female-voice"
-                value={
-                  this.state.multiRoleFemaleVoice
-                    ? [
-                        this.state.multiRoleFemaleVoice,
-                        this.state.multiRoleFemaleEngine,
-                      ].join("#")
-                    : ""
-                }
-                onChange={(event) => {
-                  let selectedValue = event.target.value;
-                  let [voiceName, plugin] = selectedValue.split("#");
-                  ConfigService.setReaderConfig(
-                    "multiRoleFemaleVoice",
-                    voiceName
-                  );
-                  ConfigService.setReaderConfig(
-                    "multiRoleFemaleEngine",
-                    plugin || "system"
-                  );
-                  this.setState({
-                    multiRoleFemaleVoice: voiceName,
-                    multiRoleFemaleEngine: plugin || "system",
-                  });
-                  toast.success(this.props.t("Setup successful"));
-                }}
-              >
-                <option value="" className="lang-setting-option">
-                  {this.props.t("Please select")}
-                </option>
-                {this.getVoicesByType(this.state.multiRoleVoiceType)
-                  .filter((item) => !item.gender || item.gender === "female")
-                  .map((item) => (
-                    <option
-                      value={[item.name, item.plugin].join("#")}
-                      key={[item.name, item.plugin].join("#")}
-                      className="lang-setting-option"
-                    >
-                      {this.props.t(item.displayName || item.name)}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            {/* Child voice */}
-            <div
-              className="setting-dialog-new-title"
-              style={{ marginLeft: "20px", width: "88%", fontWeight: 500 }}
-            >
-              {this.renderVoicePreviewLabel(
-                "Child voice",
-                this.state.multiRoleChildVoice,
-                this.state.multiRoleChildEngine
-              )}
-              <select
-                name=""
-                className="lang-setting-dropdown"
-                id="multi-role-child-voice"
-                value={
-                  this.state.multiRoleChildVoice
-                    ? [
-                        this.state.multiRoleChildVoice,
-                        this.state.multiRoleChildEngine,
-                      ].join("#")
-                    : ""
-                }
-                onChange={(event) => {
-                  let selectedValue = event.target.value;
-                  let [voiceName, plugin] = selectedValue.split("#");
-                  ConfigService.setReaderConfig(
-                    "multiRoleChildVoice",
-                    voiceName
-                  );
-                  ConfigService.setReaderConfig(
-                    "multiRoleChildEngine",
-                    plugin || "system"
-                  );
-                  this.setState({
-                    multiRoleChildVoice: voiceName,
-                    multiRoleChildEngine: plugin || "system",
-                  });
-                  toast.success(this.props.t("Setup successful"));
-                }}
-              >
-                <option value="" className="lang-setting-option">
-                  {this.props.t("Please select")}
-                </option>
-                {this.getVoicesByType(this.state.multiRoleVoiceType).map(
-                  (item) => (
-                    <option
-                      value={[item.name, item.plugin].join("#")}
-                      key={[item.name, item.plugin].join("#")}
-                      className="lang-setting-option"
-                    >
-                      {this.props.t(item.displayName || item.name)}
-                    </option>
-                  )
-                )}
-              </select>
-            </div>
-          </>
-        )}
-      </>
+        </>
     );
   }
 }

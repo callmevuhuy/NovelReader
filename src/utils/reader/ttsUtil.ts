@@ -89,15 +89,19 @@ class TTSUtil {
           this.processingIndexes.add(index);
 
           const audioNode = audioNodeList[index];
-          let plugin = plugins.find(
-            (item) => item.key === audioNode.voiceEngine
-          );
+          let plugin: any =
+            audioNode.voiceEngine === "edge-tts"
+              ? { key: "edge-tts" }
+              : plugins.find((item) => item.key === audioNode.voiceEngine);
           if (!plugin) {
             return "error";
           }
-          let voice = (plugin.voiceList as any[]).find(
-            (voice) => voice.name === audioNode.voiceName
-          );
+          let voice: any =
+            audioNode.voiceEngine === "edge-tts"
+              ? { name: audioNode.voiceName, language: audioNode.voiceName.startsWith("vi-") ? "vi-VN" : "en-US" }
+              : (plugin.voiceList as any[]).find(
+                  (voice) => voice.name === audioNode.voiceName
+                );
           if (!voice) {
             return "error";
           }
@@ -171,13 +175,19 @@ class TTSUtil {
         // 标记为正在处理
         this.processingIndexes.add(index);
         const audioNode = audioNodeList[index];
-        let plugin = plugins.find((item) => item.key === audioNode.voiceEngine);
+        let plugin: any =
+          audioNode.voiceEngine === "edge-tts"
+            ? { key: "edge-tts" }
+            : plugins.find((item) => item.key === audioNode.voiceEngine);
         if (!plugin) {
           return "error";
         }
-        let voice = (plugin.voiceList as any[]).find(
-          (voice) => voice.name === audioNode.voiceName
-        );
+        let voice: any =
+          audioNode.voiceEngine === "edge-tts"
+            ? { name: audioNode.voiceName, language: audioNode.voiceName.startsWith("vi-") ? "vi-VN" : "en-US" }
+            : (plugin.voiceList as any[]).find(
+                (voice) => voice.name === audioNode.voiceName
+              );
         if (!voice) {
           return "error";
         }
@@ -245,7 +255,19 @@ class TTSUtil {
   ) {
     // 朗读前应用文本替换 / 删除规则
     text = this.applyTextRules(text);
-    if (voiceEngine === "official-ai-voice-plugin") {
+    if (voiceEngine === "edge-tts") {
+      if (isElectron && window.electronAPI) {
+        const res = await window.electronAPI.invoke("edge-tts-synthesize", {
+          text,
+          voice: voice.name,
+          speed: (speed + 100) / 100,
+        });
+        if (res && res.success && res.data && res.data.dataUrl) {
+          return res.data.dataUrl;
+        }
+      }
+      return "";
+    } else if (voiceEngine === "official-ai-voice-plugin") {
       let res = await getTTSAudio(
         text,
         voice.language,
@@ -284,7 +306,41 @@ class TTSUtil {
     return this.player;
   }
   static getVoiceList(plugins: PluginModel[]) {
-    let voices = getAllVoices(plugins);
+    const edgeVoices = [
+      {
+        name: "vi-VN-HoaiMyNeural",
+        displayName: "Hoài Mỹ (Nữ - Mặc định)",
+        locale: "vi-VN",
+        lang: "vi-VN",
+        language: "vi-VN",
+        plugin: "edge-tts",
+      },
+      {
+        name: "vi-VN-NamMinhNeural",
+        displayName: "Nam Minh (Nam)",
+        locale: "vi-VN",
+        lang: "vi-VN",
+        language: "vi-VN",
+        plugin: "edge-tts",
+      },
+      {
+        name: "en-US-JennyNeural",
+        displayName: "Jenny (Nữ - English US)",
+        locale: "en-US",
+        lang: "en-US",
+        language: "en-US",
+        plugin: "edge-tts",
+      },
+      {
+        name: "en-US-GuyNeural",
+        displayName: "Guy (Nam - English US)",
+        locale: "en-US",
+        lang: "en-US",
+        language: "en-US",
+        plugin: "edge-tts",
+      },
+    ];
+    let voices = [...edgeVoices, ...getAllVoices(plugins)];
 
     return voices;
   }

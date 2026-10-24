@@ -491,6 +491,27 @@ function registerNovelImporterIpc() {
       return { success: false, error: err.message };
     }
   });
+
+  ipcMain.handle('edge-tts-synthesize', async (event, { text, voice, speed }) => {
+    try {
+      if (!text || typeof text !== 'string') {
+        throw new Error('Empty text provided for synthesis.');
+      }
+      const selectedVoice = voice || edgeTts.DEFAULT_VOICE;
+      const buffer = await edgeTts.synthesizeChunk(text, selectedVoice, speed || 1.0);
+      const dataUrl = `data:audio/mp3;base64,${buffer.toString('base64')}`;
+      return {
+        success: true,
+        data: {
+          dataUrl,
+          sizeBytes: buffer.length,
+          voice: selectedVoice
+        }
+      };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
 }
 
 module.exports = {

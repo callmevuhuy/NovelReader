@@ -18,6 +18,7 @@ const INVOKE_CHANNELS = new Set([
   "novel-get-audio-voices",
   "novel-get-chapter-audio",
   "novel-generate-chapter-audio",
+  "edge-tts-synthesize",
   "cancel-download-app",
   "discord-rpc-update",
   "discord-rpc-clear",
