@@ -282,38 +282,75 @@ class GenericNovelAdapter extends BaseAdapter {
 
     // Strategy D: Multi-page Post Pagination (e.g. WordPress <!--nextpage-->, WP-PageNavi, .page-links)
     if (chapters.length === 0) {
-      const pagenaviLinks = Array.from(doc.querySelectorAll(
-        '.wp-pagenavi a, .page-links a, .post-page-numbers, [class*="pagenavi"] a, .entry-content .pagination a'
+      const pagenaviElements = Array.from(doc.querySelectorAll(
+        '.wp-pagenavi a, .wp-pagenavi span, .page-links a, .page-links span, .post-page-numbers, [class*="pagenavi"] a, [class*="pagenavi"] span, .entry-content .pagination a, .entry-content .pagination span'
       ));
 
       const baseStoryUrl = novelUrl.replace(/\/+$/, '') + '/';
       const pageNumbers = new Map();
       pageNumbers.set(1, baseStoryUrl);
+      let maxPage = 1;
 
-      for (const a of pagenaviLinks) {
-        const href = a.getAttribute('href');
-        const text = this.cleanText(a.textContent);
-        if (!href || href.startsWith('#') || href.startsWith('javascript:')) continue;
-        const fullHref = new URL(href, baseStoryUrl).href;
+      for (const el of pagenaviElements) {
+        const href = el.getAttribute ? el.getAttribute('href') : null;
+        const text = this.cleanText(el.textContent);
 
-        const subPath = fullHref.replace(baseStoryUrl, '').replace(/\/+$/, '');
-        let num = null;
-        if (/^\d+$/.test(subPath)) {
-          num = parseInt(subPath, 10);
-        } else if (/^\d+$/.test(text)) {
-          num = parseInt(text, 10);
+        // Check text for page numbers or "Trang X / Y"
+        const pagesMatch = text.match(/(?:\/|of|của)\s*(\d+)/i);
+        if (pagesMatch) {
+          const total = parseInt(pagesMatch[1], 10);
+          if (total > maxPage && total <= 5000) maxPage = total;
         }
-        if (num && num > 1) {
-          pageNumbers.set(num, fullHref);
+
+        if (/^\d+$/.test(text)) {
+          const num = parseInt(text, 10);
+          if (num > maxPage && num <= 5000) maxPage = num;
+          if (num > 1 && href && !href.startsWith('#') && !href.startsWith('javascript:')) {
+            pageNumbers.set(num, new URL(href, baseStoryUrl).href);
+          }
+        }
+
+        if (href && !href.startsWith('#') && !href.startsWith('javascript:')) {
+          const fullHref = new URL(href, baseStoryUrl).href;
+          const subPath = fullHref.replace(baseStoryUrl, '').replace(/\/+$/, '');
+          if (/^\d+$/.test(subPath)) {
+            const num = parseInt(subPath, 10);
+            if (num > maxPage && num <= 5000) maxPage = num;
+            if (num > 1) {
+              pageNumbers.set(num, fullHref);
+            }
+          }
         }
       }
 
-      if (pageNumbers.size > 1) {
-        const sortedNums = Array.from(pageNumbers.keys()).sort((a, b) => a - b);
-        for (const num of sortedNums) {
+      // Check last link specifically (a.last, a[aria-label="Last"], a[title*="cuối"])
+      const lastLink = doc.querySelector('.wp-pagenavi a.last, .pagination a.last, a[aria-label*="last" i], a[title*="cuối" i]');
+      if (lastLink) {
+        const href = lastLink.getAttribute('href');
+        const m = (href || '').match(/\/(\d+)\/?$/);
+        if (m) {
+          const total = parseInt(m[1], 10);
+          if (total > maxPage && total <= 5000) maxPage = total;
+        }
+      }
+
+      if (maxPage > 1) {
+        // Detect URL pattern for intermediate/collapsed pages (default is `${baseStoryUrl}${n}/`)
+        let buildSubpageUrl = (n) => n === 1 ? baseStoryUrl : `${baseStoryUrl}${n}/`;
+        if (pageNumbers.has(2)) {
+          const sample2 = pageNumbers.get(2);
+          if (sample2.includes('?page=')) {
+            buildSubpageUrl = (n) => n === 1 ? baseStoryUrl : `${baseStoryUrl}?page=${n}`;
+          } else if (sample2.includes('?paged=')) {
+            buildSubpageUrl = (n) => n === 1 ? baseStoryUrl : `${baseStoryUrl}?paged=${n}`;
+          }
+        }
+
+        for (let n = 1; n <= maxPage; n++) {
+          const chapUrl = pageNumbers.get(n) || buildSubpageUrl(n);
           chapters.push({
-            title: `Chương ${num}`,
-            url: pageNumbers.get(num)
+            title: `Chương ${n}`,
+            url: chapUrl
           });
         }
       }
@@ -428,21 +465,30 @@ class GenericNovelAdapter extends BaseAdapter {
 
     // Extract Chapter Title
     let title = '';
-    const titleSelectors = [
-      'h1.text-center',
-      'h1.entry-title',
-      '#chapter-heading',
-      '.breadcrumb li.active',
-      '.chapter-title',
-      'h1',
-      'h2'
-    ];
-    for (const sel of titleSelectors) {
-      const el = doc.querySelector(sel);
-      if (el) {
-        title = this.cleanText(el.textContent);
-        if (title) break;
+    const titleTagMatch = doc.title ? doc.title.match(/(?:-\s*)(Chương\s*\d+|Phần\s*\d+)/i) : null;
+    if (titleTagMatch) {
+      title = titleTagMatch[1];
+    }
+    if (!title) {
+      const titleSelectors = [
+        'h1.text-center',
+        'h1.entry-title',
+        '#chapter-heading',
+        '.breadcrumb li.active',
+        '.chapter-title',
+        'h1',
+        'h2'
+      ];
+      for (const sel of titleSelectors) {
+        const el = doc.querySelector(sel);
+        if (el) {
+          title = this.cleanText(el.textContent);
+          if (title) break;
+        }
       }
+    }
+    if (!title) {
+      title = `Chương ${chapterIndex}`;
     }
 
     // Extract Novel Title from breadcrumb if available
