@@ -1,7 +1,7 @@
 # Tùy chọn tải và lưu hình ảnh trong truyện
 
 **Ngày ghi nhận:** 2026-10-23
-**Trạng thái:** TODO — yêu cầu sản phẩm; chưa thiết kế chi tiết hoặc triển khai.
+**Trạng thái:** [ĐÃ HỦY BỎ / OUT OF SCOPE] — Người dùng đã quyết định loại bỏ toàn bộ nhóm P4 này vì không có nhu cầu tải ảnh minh họa; giữ ứng dụng gọn nhẹ, tải văn bản siêu tốc và tiết kiệm tài nguyên lưu trữ tối đa.
 
 **Cập nhật 2026-10-24:** Chưa triển khai trong lượt QA này. Sanitizer importer hiện giữ an toàn nội dung văn bản và loại bỏ `<img>`; khi làm tính năng này, chỉ nhúng ảnh đã tải/kiểm tra cục bộ vào EPUB, không khôi phục ảnh từ xa trực tiếp. Việc xác minh UI import/restart còn chờ nên ảnh được giữ ở mức TODO riêng để tránh đổi hành vi tải khi luồng lõi chưa được kiểm tra trực tiếp.
 

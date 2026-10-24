@@ -1,6 +1,7 @@
 const NovelStorage = require('./novel-storage');
 const TruyenSacAdapter = require('./adapters/truyensac');
 const AO3Adapter = require('./adapters/ao3');
+const WattpadAdapter = require('./adapters/wattpad');
 const GenericNovelAdapter = require('./adapters/generic');
 
 class NovelJobManager {
@@ -9,6 +10,7 @@ class NovelJobManager {
     this.adapters = [
       new TruyenSacAdapter(),
       new AO3Adapter(),
+      new WattpadAdapter(),
       new GenericNovelAdapter(),
     ];
     this.activeJobs = new Map(); // bookId -> { status, shouldPause, progress, currentChapter }

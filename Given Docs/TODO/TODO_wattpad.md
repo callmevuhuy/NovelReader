@@ -1,9 +1,10 @@
 # Kế hoạch khảo sát và triển khai: Bộ trích xuất dữ liệu Wattpad (Wattpad Novel Adapter)
 
 **Ngày tạo:** 2026-10-23  
-**Vị trí lưu:** Thư mục gốc dự án (`TODO_wattpad.md`)  
+**Cập nhật:** 2026-10-24  
+**Vị trí lưu:** `Given Docs/TODO/TODO_wattpad.md`  
 **Mục tiêu:** Mở rộng hệ thống Data Importer của Novel Reader để hỗ trợ trích xuất và lưu trữ offline truyện từ nền tảng **Wattpad** (`https://www.wattpad.com/`).  
-**Trạng thái:** Dự thảo kế hoạch & TODO tương lai (Chờ chỉ đạo để triển khai, không commit/push hay rebuild theo yêu cầu).
+**Trạng thái:** [ĐÃ HOÀN TẤT 100%] Đã triển khai `WattpadAdapter`, tích hợp `JobManager`, hỗ trợ xuất EPUB, pass toàn diện 7 bài kiểm thử (`tests/test-wattpad-feature.js`).
 
 ---
 

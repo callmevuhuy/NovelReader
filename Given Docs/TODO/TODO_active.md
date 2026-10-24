@@ -67,31 +67,23 @@
 
 ---
 
-### 🥉 NHÓM P3 — MỞ RỘNG NGUỒN CÀO TRUYỆN (EXTENDED ADAPTERS - TÙY CHỌN)
+### 🥉 NHÓM P3 — MỞ RỘNG NGUỒN CÀO TRUYỆN (EXTENDED ADAPTERS)
 *Tài liệu chi tiết:* [`TODO_wattpad.md`](TODO_wattpad.md), [`TODO_lightnovel.md`](TODO_lightnovel.md)  
-*Mục tiêu:* Bổ sung các nền tảng truyện chuyên biệt khi người dùng có nhu cầu thực tế.
+*Mục tiêu:* Bổ sung các nền tảng truyện chuyên biệt theo nhu cầu thực tế.
 
-- [ ] **3.1 Wattpad Adapter (`TODO_wattpad.md`):**
-  - Sử dụng REST API `api/v3/stories/{story_id}` để lấy TOC đầy đủ.
-  - Sử dụng `apiv2/storytext?id={part_id}` để lấy văn bản sạch dạng HTML `<p>`.
-  - Khả năng tích hợp: Rất cao (85-90%), dễ triển khai hơn web thông thường vì đã có sẵn API JSON.
+- [x] **3.1 Wattpad Adapter (`TODO_wattpad.md`):**
+  - Sử dụng REST API `api/v3/stories/{story_id}` để lấy toàn bộ TOC, metadata, tác giả, ảnh bìa.
+  - Sử dụng `apiv2/storytext?id={part_id}` để lấy trực tiếp các đoạn văn bản sạch dạng HTML `<p>`.
+  - Hỗ trợ cả Story URL (`/story/{id}`) và Chapter URL (`/{part_id}`).
+  - Kiểm tra và xử lý dừng lịch sự đối với truyện thương mại trả phí (`paidModel`).
 - [ ] **3.2 Light Novel DocLN Adapter (`TODO_lightnovel.md`):**
-  - Tác phẩm trên `docln.net` bị xáo trộn client-side (`xor_shuffle`) và chặn rate limit 60 req/phút.
-  - Giải pháp đề xuất: Dùng Electron Off-screen Hidden Window để hứng DOM sạch đã giải mã, kèm delay an toàn 2s giữa các chương.
-
----
-
-### 🎖️ NHÓM P4 — TÍNH NĂNG NÂNG CAO (NICE-TO-HAVE)
-*Tài liệu chi tiết:* [`TODO_novel_images.md`](TODO_novel_images.md)  
-*Mục tiêu:* Tải và nhúng ảnh minh họa chương vào file EPUB khi người dùng tick chọn.
-
-- [ ] **4.1 Tùy chọn Tải ảnh trong chương:**
-  - Mặc định: Chỉ tải văn bản (nhẹ, nhanh, an toàn).
-  - Tùy chọn: Tải ảnh minh họa, kiểm tra kích thước/MIME, nén và nhúng trực tiếp vào file EPUB để đọc offline.
+  - Tác phẩm trên `docln.net` bị xáo trộn client-side (`xor_shuffle`) và rate limit 60 req/phút.
+  - Dự phòng triển khai khi người dùng yêu cầu sau này (dùng Electron Off-screen Hidden Window để hứng DOM sạch đã giải mã).
 
 ---
 
 ## 🗑️ DANH MỤC LOẠI BỎ (DROPPED / OUT OF SCOPE)
+- **Tải ảnh minh họa trong chương (Nhóm P4 cũ):** Người dùng xác nhận loại bỏ hoàn toàn vì không có nhu cầu tải ảnh minh họa; giữ ứng dụng gọn nhẹ, tải siêu tốc và tiết kiệm dung lượng lưu trữ tối đa.
 - **OAuth Callback / Đăng nhập trực tuyến:** Ứng dụng đã chuyển sang chế độ 100% offline, không có server backend chứng thực nên việc xử lý luồng OAuth là không còn cần thiết.
 
 ---
