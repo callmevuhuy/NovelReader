@@ -61,6 +61,14 @@ const {
 } = require("./src/utils/main/biometric-util");
 const { registerNovelImporterIpc } = require("./src/utils/main/importer/importer-ipc");
 const { getVoicePlugin } = require("./src/utils/plugins/main/registry");
+if (process.env.PORTABLE_EXECUTABLE_DIR) {
+  try {
+    const portableDataDir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, "data");
+    app.setPath("userData", portableDataDir);
+  } catch (e) {
+    console.error("Failed to set portable userData path:", e);
+  }
+}
 const configDir = app.getPath("userData");
 const dirPath = path.join(configDir, "uploads");
 const customVoicePluginCache = new Map();

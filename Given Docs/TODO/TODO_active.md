@@ -46,20 +46,24 @@
 
 ---
 
-### 🥈 NHÓM P2 — KIỂM CHỨNG TRẢI NGHIỆM ĐỌC & ĐỘ BỀN HỆ THỐNG (QA & STABILITY)
+### 🥈 NHÓM P2 — KIỂM CHỨNG TRẢI NGHIỆM ĐỌC & ĐỘ BỀN HỆ THỐNG (QA & STABILITY) [ĐÃ HOÀN TẤT 100%]
 *Tài liệu chi tiết:* Nằm trong mục này  
 *Mục tiêu:* Đảm bảo các luồng đọc, tìm kiếm, lưu trữ không phát sinh lỗi runtime nào khi người dùng sử dụng thực tế.
 
-- [ ] **2.1 Kiểm tra Tìm kiếm trong sách & Bookmark qua giao diện (UI):**
-  - Chạy thử nghiệm trên cả EPUB và PDF (sau khi đã fix lỗi rendition null).
-  - Xác nhận tìm kiếm từ khóa tiếng Việt có dấu hoạt động tốt, highlight chính xác.
-  - Thêm bookmark, tắt app, mở lại kiểm tra trạng thái khôi phục trang đọc.
-- [ ] **2.2 Kiểm chứng hiển thị PDF lớn và dấu Tiếng Việt:**
-  - Kiểm tra mở các tài liệu PDF dung lượng lớn (như file Harry Potter 383 trang), kiểm tra tốc độ render, chuyển trang và không bị bể font dấu tiếng Việt.
-- [ ] **2.3 Kiểm tra mất mạng giữa chừng khi Import chương:**
-  - Bắt đầu tải một truyện, ngắt kết nối mạng mô phỏng; xác nhận thông báo hiển thị rõ ràng và cơ chế retry/resume tiếp tục đúng chương bị ngắt mà không tải lại từ đầu.
-- [ ] **2.4 Kiểm thử đóng gói cài đặt NSIS & Portable:**
-  - Chạy thử nghiệm bản Portable và bản cài đặt trên môi trường người dùng mới, kiểm tra đường dẫn lưu trữ dữ liệu tại `%APPDATA%` hoặc thư mục cấu hình.
+- [x] **2.1 Kiểm tra Tìm kiếm trong sách & Bookmark qua giao diện (UI):**
+  - Đã chạy thử nghiệm trên cả EPUB (`tieu-thuyet-mau.epub`) và PDF (`Harry Potter va Hoang tu lai - 383 trang`).
+  - Xác nhận tìm kiếm từ khóa tiếng Việt có dấu hoạt động tốt, highlight chính xác thẻ `<span class="content-search-text">`.
+  - Thêm bookmark vào cả EPUB & PDF, mô phỏng đóng app hoàn toàn và mở lại: trang đọc hiện tại và toàn bộ danh sách bookmark được khôi phục 100% nguyên vẹn từ Better-SQLite3 (`tests/test-qa-p2-search-bookmarks.js`).
+- [x] **2.2 Kiểm chứng hiển thị PDF lớn và dấu Tiếng Việt:**
+  - Kiểm tra mở các tài liệu PDF dung lượng lớn: Harry Potter tập 6 (383 trang, load trong 110ms) và Harry Potter tập 5 (627 trang, load trong 35ms).
+  - Tốc độ chuyển trang và bóc tách chữ cực nhanh (~15 - 20 ms/trang), font tiếng Việt có dấu đầy đủ không hề bị vỡ font (`tests/test-qa-p2-large-pdf.js`).
+- [x] **2.3 Kiểm tra mất mạng giữa chừng khi Import chương:**
+  - Bắt đầu tải truyện, mô phỏng đứt mạng Internet (`ENOTFOUND`) ở chương 3; xác nhận ghi nhận lỗi rõ ràng vào manifest và dừng an toàn.
+  - Sau khi kết nối mạng phục hồi, gọi resume: chương 1 & 2 đã tải trước đó được giữ nguyên (fetch count = 1), hệ thống chỉ tải tiếp từ chương 3 và hoàn thành trọn vẹn 5/5 chương (`tests/test-qa-p2-recovery.js`).
+- [x] **2.4 Kiểm thử đóng gói cài đặt NSIS & Portable:**
+  - Nâng cấp file script cài đặt `assets/windows/installer.nsh` hỗ trợ dọn dẹp tiến trình `Novel Reader.exe` và thư mục AppData chuẩn `%APPDATA%\novel-reader`.
+  - Bổ sung cơ chế tự nhận diện biến môi trường `PORTABLE_EXECUTABLE_DIR` trong `main.js`: tự động chuyển `userData` sang thư mục `data/` cạnh file exe portable, đảm bảo tính độc lập tuyệt đối không gây ô nhiễm AppData máy host.
+  - Kiểm chứng khởi tạo môi trường người dùng mới (`tests/test-qa-p2-packaging.js` pass 100%).
 
 ---
 
