@@ -6,6 +6,20 @@
 
 ---
 
+## 🔒 NGUYÊN TẮC BẤT KHẢ XÂM PHẠM — 6 CÔNG NGHỆ LÕI BẮT BUỘC BẢO TỒN
+
+> **RÀO BUỘC DÀNH CHO MỌI DEV VÀ AI AGENT TIẾP QUẢN DỰ ÁN:**
+> Trong toàn bộ quá trình tinh giản hoặc nâng cấp ứng dụng, tuyệt đối **KHÔNG ĐƯỢC PHÉP** gỡ bỏ, sửa đổi kiến trúc gây hỏng, hoặc thay thế 6 công nghệ nền tảng dưới đây nếu **KHÔNG CÓ SỰ ĐỒNG Ý TRỰC TIẾP TỪ USER**:
+>
+> 1. **Kookit Universal Render Core** (`src/assets/lib/kookit.min.js`, `kookit-extra.min.mjs`): Lõi kết xuất đa định dạng (EPUB, PDF, MOBI, AZW3, TXT qua Chardet, DOCX, MD, CBZ/CBR) hoạt động 100% offline, quản lý pagination, CFI, cuộn và giao diện đọc.
+> 2. **Rangy DOM Highlighter Engine** (`src/utils/reader/`): Hệ thống đánh dấu, highlight và ghi chú neo tọa độ CFI trên DOM chính xác.
+> 3. **Better-SQLite3 Native Database** (`better-sqlite3: ^11.6.0`): Cơ sở dữ liệu SQLite cục bộ siêu tốc lưu trữ metadata sách, kệ sách, bookmark, và tiến độ đọc.
+> 4. **Direct Edge Neural TTS WebSocket** (`src/utils/main/importer/edge-tts-service.js`): Giao thức `Sec-MS-GEC v2`, 4 giọng đọc chất lượng cao (Hoài Mỹ mặc định, Nam Minh, Jenny, Guy) không bloat, không API key và có cache audio offline.
+> 5. **Smart Universal Novel Importer** (`src/utils/main/importer/`): Tích hợp DoH (DNS-over-HTTPS) vượt rào cản DNS sinkhole của ISP, tự động phát hiện mục lục/phân trang/one-shot, và làm sạch thân bài bằng `@mozilla/readability`.
+> 6. **TXT Parser & Text Rules Engine** (`src/containers/settings/chapterSetting/`, `textSetting/`): Bộ regex tách chương tự động cho file TXT và bộ lọc thay thế từ ngữ theo thời gian thực.
+
+---
+
 ## 1. Gỡ bỏ các chức năng bị khóa bởi bản Pro & Cơ chế Tài khoản (Pro Paywall & Account Gatekeeping)
 
 - [ ] **Gỡ bỏ tab "Account" (Tài khoản) & Đăng nhập đám mây:**
