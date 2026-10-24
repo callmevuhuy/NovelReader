@@ -183,13 +183,8 @@ class Header extends React.Component<HeaderProps, HeaderState> {
         // ConfigService.setReaderConfig("isFinishWebReading", "no");
       }
     });
-    let willAutoSync =
-      ConfigService.getReaderConfig("isDisableAutoSync") !== "yes" &&
-      ConfigService.getItem("defaultSyncOption");
-    if (!willAutoSync) {
-      this.handleOpenLastReadBook();
-      this.autoScanFoldersOnStart();
-    }
+    this.handleOpenLastReadBook();
+    this.autoScanFoldersOnStart();
     this.startScheduledSync();
   }
   componentWillUnmount() {
@@ -211,38 +206,8 @@ class Header extends React.Component<HeaderProps, HeaderState> {
     }
   }
   startScheduledSync = () => {
-    if (this.scheduledSyncTimer) {
-      clearInterval(this.scheduledSyncTimer);
-      this.scheduledSyncTimer = null;
-    }
-    const intervalMinutes = parseInt(
-      ConfigService.getReaderConfig("scheduledSyncInterval") || "0"
-    );
-    if (!intervalMinutes || intervalMinutes <= 0) {
-      return;
-    }
-    const intervalMs = intervalMinutes * 60 * 1000;
-    this.scheduledSyncTimer = setInterval(async () => {
-      const currentInterval = parseInt(
-        ConfigService.getReaderConfig("scheduledSyncInterval") || "0"
-      );
-      if (!currentInterval || currentInterval <= 0) {
-        clearInterval(this.scheduledSyncTimer);
-        this.scheduledSyncTimer = null;
-        return;
-      }
-      const defaultSyncOption = ConfigService.getItem("defaultSyncOption");
-      if (
-        !defaultSyncOption ||
-        ConfigService.getReaderConfig("isDisableAutoSync") === "yes"
-      ) {
-        return;
-      }
-      if (!this.state.isSync && !this.isSyncing) {
-        const userInfo = await this.props.handleFetchUserInfo();
-        await this.handleCloudSync(userInfo);
-      }
-    }, intervalMs);
+    // Offline mode: disable scheduled cloud sync polling
+    return;
   };
   async UNSAFE_componentWillReceiveProps(
     nextProps: Readonly<HeaderProps>,

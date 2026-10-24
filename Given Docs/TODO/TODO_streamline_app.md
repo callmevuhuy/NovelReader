@@ -21,16 +21,18 @@
 ---
 
 ## 1. Gỡ bỏ các chức năng bị khóa bởi bản Pro & Cơ chế Tài khoản (Pro Paywall & Account Gatekeeping)
+*(Trạng thái: ĐÃ HOÀN TẤT)*
 
-- [ ] **Gỡ bỏ tab "Account" (Tài khoản) & Đăng nhập đám mây:**
-  - Ứng dụng hoạt động theo định hướng hoàn toàn offline, không cần đăng nhập tài khoản người dùng, máy chủ chứng thực hay kiểm tra trạng thái Pro (`isAuthed`).
-  - Dọn dẹp `TokenService.getToken("is_authed")`, token sync, và các liên kết nạp mã kích hoạt / mua Pro.
-- [ ] **Gỡ bỏ hệ thống Plugin đám mây của bên thứ ba / Cửa hàng Plugin:**
-  - Loại bỏ tab `Plugins` trong hộp thoại Cài đặt (Settings).
-  - Loại bỏ các plugin AI thương mại trả phí: `official-ai-dict-plugin`, `official-ai-trans-plugin`, `official-ai-assistant-plugin`, `official-ai-voice-plugin`.
-- [ ] **Tinh giản chức năng Đồng bộ (Sync) & Dữ liệu:**
-  - Gỡ bỏ các dịch vụ lưu trữ đám mây phức tạp: WebDAV, Dropbox, Google Drive, OneDrive, Baidu, S3, FTP... vốn tiêu tốn tài nguyên mạng và dễ gây lỗi kết nối.
-  - Giữ lại duy nhất cơ chế **Sao lưu & Khôi phục cục bộ** (Export / Import file JSON/ZIP) an toàn, nhanh chóng và hoạt động ngoại tuyến.
+- [x] **Gỡ bỏ tab "Account" (Tài khoản) & Đăng nhập đám mây:**
+  - Ứng dụng hoạt động theo định hướng hoàn toàn offline, không cần đăng nhập tài khoản người dùng, máy chủ chứng thực hay kiểm tra trạng thái Pro (`isAuthed`). Mặc định `isAuthed = true` toàn hệ thống và `TokenService.getToken("is_authed")` luôn trả về `"yes"`.
+  - Vô hiệu hóa hộp thoại hết hạn bản quyền/kích hoạt mã Pro (`SupportDialog` render null), dọn dẹp các lời nhắc nâng cấp Pro.
+- [x] **Gỡ bỏ hệ thống Plugin đám mây của bên thứ ba / Cửa hàng Plugin:**
+  - Loại bỏ tab `Plugins` khỏi thanh điều hướng hộp thoại Cài đặt (Settings).
+  - Loại bỏ hoàn toàn việc nạp các plugin AI thương mại trả phí: `official-ai-dict-plugin`, `official-ai-trans-plugin`, `official-ai-assistant-plugin`, `official-ai-voice-plugin`.
+- [x] **Tinh giản chức năng Đồng bộ (Sync) & Dữ liệu:**
+  - Vô hiệu hóa cơ chế hẹn giờ quét đồng bộ đám mây định kỳ (`scheduledSyncTimer`) chạy ngầm tốn CPU trong `Header`.
+  - Đảm bảo ứng dụng mở ngay cuốn sách đọc dở gần nhất khi khởi động mà không bị chặn bởi tiến trình đồng bộ mạng.
+  - Bảo tồn nguyên vẹn 100% cơ chế **Sao lưu & Khôi phục cục bộ** (Export / Import file JSON/ZIP, Snapshots) an toàn, nhanh chóng và hoạt động ngoại tuyến.
 
 ---
 

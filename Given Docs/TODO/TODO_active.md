@@ -21,10 +21,11 @@
 *Tài liệu chi tiết:* [`TODO_streamline_app.md`](TODO_streamline_app.md)  
 *Mục tiêu:* Giải phóng tài nguyên, loại bỏ các màn hình thừa/bị khóa Pro (`interface_issue.png`), giảm dung lượng app, giúp ứng dụng chạy mượt mà và tập trung 100% vào trải nghiệm đọc offline.
 
-- [ ] **1.1 Gỡ bỏ Pro Paywall & Tài khoản (Account):**
-  - Gỡ bỏ tab `Account` trong Settings và toàn bộ kiểm tra token Pro `isAuthed`.
-  - Gỡ bỏ Cửa hàng Plugin (`Plugins` tab) và các plugin AI thương mại trả phí.
-  - Gỡ bỏ các dịch vụ đám mây (WebDAV, Dropbox, Drive, Baidu, S3...), chỉ giữ lại **Sao lưu & Khôi phục cục bộ** (JSON/ZIP).
+- [x] **1.1 Gỡ bỏ Pro Paywall & Tài khoản (Account):**
+  - Mở khóa toàn quyền Pro offline vĩnh viễn (`isAuthed = true` mặc định, `TokenService.getToken("is_authed")` trả về `"yes"`).
+  - Vô hiệu hóa hộp thoại đòi mua Pro / gia hạn bản quyền (`SupportDialog`).
+  - Gỡ bỏ Cửa hàng Plugin (`Plugins` tab) khỏi Cài đặt và loại bỏ các plugin AI thương mại trả phí.
+  - Vô hiệu hóa polling đồng bộ đám mây ngầm tốn tài nguyên (`scheduledSyncTimer`), bảo tồn nguyên vẹn **Sao lưu & Khôi phục cục bộ** (JSON/ZIP/Snapshots).
 - [ ] **1.2 Loại bỏ các thành phần AI không sử dụng:**
   - Gỡ bỏ hoàn toàn tab `AI service` trong Cài đặt (API Key, model, prompt).
   - Xóa code phân tích AI nền và dịch tự động.

@@ -142,7 +142,6 @@ class SettingDialog extends React.Component<
 
           {/* 第二组 */}
           <div className="setting-dialog-sidebar-group">
-            {this.renderSidebarItem("plugins", "icon-internet", "Plugins", "")}
             {this.renderSidebarItem(
               "background",
               "icon-image",
@@ -219,7 +218,7 @@ class SettingDialog extends React.Component<
             ) : this.props.settingMode === "more" ? (
               <MoreSetting />
             ) : (
-              <PluginSetting />
+              <GeneralSetting />
             )}
           </div>
         </div>

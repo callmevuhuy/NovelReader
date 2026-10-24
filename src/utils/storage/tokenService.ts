@@ -35,6 +35,7 @@ export default class TokenService {
   }
 
   static async getToken(key: string): Promise<string | null> {
+    if (key === "is_authed") return "yes";
     const tokens = JSON.parse((await this.getAllToken()) || "{}");
     return tokens[key] || null;
   }

@@ -257,7 +257,7 @@ export function handleFetchUserInfo() {
       userInfo &&
       userInfo.valid_until < parseInt(new Date().getTime() / 1000 + "")
     ) {
-      dispatch(handleShowSupport(true));
+      // Offline mode: never show subscription expired or support nag
     }
     if (userInfo && userInfo.valid_until && userInfo.token_valid_until) {
       if (
@@ -403,123 +403,10 @@ export function handleFetchPlugins() {
             pluginList.push(assistPlugin);
           }
         }
-        if (ConfigService.getReaderConfig("isDisableAI") !== "yes") {
-          // 官方 AI 插件始终展示（不依赖登录），选择时再判断是否升级
-          let dictPlugin = new PluginModel(
-            "official-ai-dict-plugin",
-            "dictionary",
-            "Official AI Dictionary",
-            "dict",
-            "1.0.0",
-            "",
-            {},
-            officialDictList,
-            [],
-            "",
-            ""
-          );
-          pluginList.push(dictPlugin);
-          let transPlugin = new PluginModel(
-            "official-ai-trans-plugin",
-            "translation",
-            "Official AI Translation",
-            "translation",
-            "1.0.0",
-            "",
-            {},
-            officialTranList,
-            [],
-            "",
-            ""
-          );
-          pluginList.push(transPlugin);
-          let sumPlugin = new PluginModel(
-            "official-ai-assistant-plugin",
-            "assistant",
-            "Official AI Assistant",
-            "assistant",
-            "1.0.0",
-            "",
-            {},
-            officialTranList,
-            [],
-            "",
-            ""
-          );
-          pluginList.push(sumPlugin);
+        if (!ConfigService.getItem("serverRegion")) {
+          ConfigService.setItem("serverRegion", "global");
         }
-        const isAuthed = (await TokenService.getToken("is_authed")) === "yes";
-        if (ConfigService.getReaderConfig("isDisableAI") !== "yes") {
-          // 官方 AI 语音始终展示（不依赖登录），选择时再判断是否升级
-          let sortedVoiceList = [
-            ...KookitConfig.OfficialVoiceList.map((item) => {
-              return {
-                ...item,
-                label:
-                  i18n.t("Kokoro") +
-                  " - " +
-                  (KookitConfig.SelfHostedVoiceList.includes(item.name) &&
-                  isAuthed
-                    ? i18n.t("Limited free") + " - "
-                    : "") +
-                  item.displayName +
-                  " - " +
-                  item.language +
-                  " - " +
-                  (item.gender === "female"
-                    ? i18n.t("Female voice")
-                    : i18n.t("Male voice")),
-              };
-            }),
-            ...KookitConfig.AzureTTSVoiceList.map((item) => {
-              return {
-                ...item,
-                label:
-                  "Azure" +
-                  " - " +
-                  (KookitConfig.SelfHostedVoiceList.includes(item.name) &&
-                  isAuthed
-                    ? i18n.t("Limited free") + " - "
-                    : "") +
-                  item.displayName +
-                  " - " +
-                  langToName(item.locale) +
-                  " - " +
-                  (item.gender === "female"
-                    ? i18n.t("Female voice")
-                    : i18n.t("Male voice")),
-              };
-            }),
-          ];
-          let voicePlugin = new PluginModel(
-            "official-ai-voice-plugin",
-            "voice",
-            "Official AI Voice",
-            "speaker",
-            "1.0.0",
-            "",
-            {},
-            {},
-            sortedVoiceList.map((item: any) => {
-              return {
-                ...item,
-                plugin: "official-ai-voice-plugin",
-                config: {},
-                displayName: item.label,
-              };
-            }),
-            "",
-            ""
-          );
-          pluginList.push(voicePlugin);
-        }
-        TokenService.getToken("is_authed").then((value) => {
-          let isAuthed = value === "yes";
-          if (isAuthed && !ConfigService.getItem("serverRegion")) {
-            ConfigService.setItem("serverRegion", "global");
-          }
-          dispatch(handlePlugins(pluginList));
-        });
+        dispatch(handlePlugins(pluginList));
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : String(error);
@@ -532,13 +419,10 @@ export function handleFetchPlugins() {
 export function handleFetchAuthed() {
   return (dispatch: Dispatch) => {
     try {
-      TokenService.getToken("is_authed").then((value) => {
-        let isAuthed = value === "yes";
-        if (isAuthed && !ConfigService.getItem("serverRegion")) {
-          ConfigService.setItem("serverRegion", "global");
-        }
-        dispatch(handleAuthed(isAuthed));
-      });
+      if (!ConfigService.getItem("serverRegion")) {
+        ConfigService.setItem("serverRegion", "global");
+      }
+      dispatch(handleAuthed(true));
     } catch (error) {
       console.error(error);
     }
