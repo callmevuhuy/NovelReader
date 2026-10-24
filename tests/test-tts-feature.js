@@ -5,12 +5,16 @@ const NovelStorage = require('../src/utils/main/importer/novel-storage');
 const edgeTts = require('../src/utils/main/importer/edge-tts-service');
 
 async function runTests() {
-  console.log('--- TEST 1: Edge TTS Voice Definitions ---');
+  console.log('--- TEST 1: Edge TTS Voice Definitions (Vietnamese & English) ---');
   assert.strictEqual(edgeTts.DEFAULT_VOICE, 'vi-VN-HoaiMyNeural', 'Default voice must be Hoai My');
-  assert.ok(edgeTts.VOICES.length >= 2, 'Must have at least 2 voices');
-  assert.strictEqual(edgeTts.VOICES[0].id, 'vi-VN-HoaiMyNeural');
-  assert.strictEqual(edgeTts.VOICES[1].id, 'vi-VN-NamMinhNeural');
-  console.log('PASS: Voice definitions are correct (Hoai My is default).');
+  assert.strictEqual(edgeTts.VOICES.length, 4, 'Must have 4 voices (2 VN, 2 EN)');
+  
+  const voiceIds = edgeTts.VOICES.map(v => v.id);
+  assert.ok(voiceIds.includes('vi-VN-HoaiMyNeural'), 'Must include Hoai My');
+  assert.ok(voiceIds.includes('vi-VN-NamMinhNeural'), 'Must include Nam Minh');
+  assert.ok(voiceIds.includes('en-US-JennyNeural'), 'Must include Jenny');
+  assert.ok(voiceIds.includes('en-US-GuyNeural'), 'Must include Guy');
+  console.log('PASS: Voice definitions are correct (4 voices: Hoai My, Nam Minh, Jenny, Guy).');
 
   console.log('\n--- TEST 2: Novel Storage Audio Lookup ---');
   const storage = new NovelStorage('D:\\Ebook\\Novel Reader');
@@ -28,15 +32,40 @@ async function runTests() {
   assert.ok(namMinhAudio.size > 5000000, 'Nam Minh audio size should be > 5MB');
   console.log(`PASS: Found Nam Minh audio (${(namMinhAudio.size / (1024 * 1024)).toFixed(2)} MB, ~${Math.round(namMinhAudio.durationSec / 60)} min).`);
 
-  console.log('\n--- TEST 3: Edge TTS Chunk Synthesis Self-Check ---');
-  const testText = 'Xin chào, đây là bài kiểm tra giọng đọc Hoài Mỹ mặc định.';
-  const sampleBuf = await edgeTts.synthesizeChunk(testText, edgeTts.DEFAULT_VOICE, 1.0);
-  assert.ok(sampleBuf && sampleBuf.length > 1000, 'Sample buffer should be > 1KB');
-  // Verify MPEG frame header 0xFF 0xFB or 0xF3
-  assert.strictEqual(sampleBuf[0], 0xFF, 'First byte of MP3 must be 0xFF');
-  console.log(`PASS: Synthesized live test chunk (${sampleBuf.length} bytes, valid MPEG frame header).`);
+  console.log('\n--- TEST 3: Edge TTS Live Synthesis Check (VN & EN) ---');
+  // Vietnamese live check
+  const vnText = 'Xin chào, đây là bài kiểm tra giọng đọc Hoài Mỹ mặc định.';
+  const sampleVn = await edgeTts.synthesizeChunk(vnText, 'vi-VN-HoaiMyNeural', 1.0);
+  assert.ok(sampleVn && sampleVn.length > 1000, 'Sample buffer should be > 1KB');
+  assert.strictEqual(sampleVn[0], 0xFF, 'First byte of MP3 must be 0xFF');
+  console.log(`PASS: Synthesized Vietnamese test chunk with Hoai My (${sampleVn.length} bytes).`);
 
-  console.log('\nALL TTS FEATURE TESTS PASSED!');
+  // English Jenny live check
+  const enJennyText = "Chapter 1: The Boy Who Lived. Mr. and Mrs. Dursley were proud to say that they were perfectly normal.";
+  const sampleJenny = await edgeTts.synthesizeChunk(enJennyText, 'en-US-JennyNeural', 1.0);
+  assert.ok(sampleJenny && sampleJenny.length > 1000, 'Jenny buffer should be > 1KB');
+  assert.strictEqual(sampleJenny[0], 0xFF, 'First byte of MP3 must be 0xFF');
+  console.log(`PASS: Synthesized English test chunk with Jenny (${sampleJenny.length} bytes).`);
+
+  // English Guy live check
+  const enGuyText = "They were the last people you'd expect to be involved in anything strange or mysterious.";
+  const sampleGuy = await edgeTts.synthesizeChunk(enGuyText, 'en-US-GuyNeural', 1.0);
+  assert.ok(sampleGuy && sampleGuy.length > 1000, 'Guy buffer should be > 1KB');
+  assert.strictEqual(sampleGuy[0], 0xFF, 'First byte of MP3 must be 0xFF');
+  console.log(`PASS: Synthesized English test chunk with Guy (${sampleGuy.length} bytes).`);
+
+  console.log('\n--- TEST 4: Harry Potter Audio Artifacts Verification ---');
+  const hpDir = 'D:/Ebook/Harry Potter';
+  const expectedFiles = ['hp1_sample_hoaimy.mp3', 'hp1_sample_en_jenny.mp3', 'hp1_sample_en_guy.mp3'];
+  for (const f of expectedFiles) {
+    const p = path.join(hpDir, f);
+    assert.ok(fs.existsSync(p), `Harry Potter audio sample ${f} must exist`);
+    const stat = fs.statSync(p);
+    assert.ok(stat.size > 50000, `${f} size should be > 50KB`);
+    console.log(`PASS: Verified ${f} (${(stat.size / 1024).toFixed(1)} KB)`);
+  }
+
+  console.log('\nALL TTS FEATURE TESTS PASSED 100%!');
 }
 
 runTests().catch(err => {

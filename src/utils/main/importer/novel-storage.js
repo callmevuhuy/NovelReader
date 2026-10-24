@@ -54,13 +54,19 @@ class NovelStorage {
     if (!fs.existsSync(audioDir)) return { exists: false };
 
     const padIdx = String(chapterIndex).padStart(4, '0');
-    const isMale = voice && voice.includes('NamMinh');
-    const preferredName = isMale ? `${padIdx}_namminh.mp3` : `${padIdx}_hoaimy.mp3`;
+    let tag = 'hoaimy';
+    if (voice && voice.includes('NamMinh')) tag = 'namminh';
+    else if (voice && voice.includes('Jenny')) tag = 'en_jenny';
+    else if (voice && voice.includes('Guy')) tag = 'en_guy';
+    const preferredName = `${padIdx}_${tag}.mp3`;
 
     const candidates = [
       path.join(audioDir, preferredName),
       path.join(audioDir, `${padIdx}.mp3`),
-      path.join(audioDir, isMale ? `${padIdx}_hoaimy.mp3` : `${padIdx}_namminh.mp3`)
+      path.join(audioDir, `${padIdx}_hoaimy.mp3`),
+      path.join(audioDir, `${padIdx}_namminh.mp3`),
+      path.join(audioDir, `${padIdx}_en_jenny.mp3`),
+      path.join(audioDir, `${padIdx}_en_guy.mp3`)
     ];
 
     for (const cand of candidates) {

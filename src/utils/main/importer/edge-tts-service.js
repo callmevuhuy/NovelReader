@@ -11,14 +11,30 @@ const VOICES = [
   {
     id: 'vi-VN-HoaiMyNeural',
     name: 'Hoài Mỹ (Nữ - Mặc định)',
+    lang: 'vi-VN',
     gender: 'Female',
     desc: 'Truyền cảm, nhẹ nhàng, tự nhiên'
   },
   {
     id: 'vi-VN-NamMinhNeural',
     name: 'Nam Minh (Nam)',
+    lang: 'vi-VN',
     gender: 'Male',
     desc: 'Trầm ấm, phong cách review truyện'
+  },
+  {
+    id: 'en-US-JennyNeural',
+    name: 'Jenny (Nữ - English US)',
+    lang: 'en-US',
+    gender: 'Female',
+    desc: 'Tự nhiên, biểu cảm, chuẩn Mỹ'
+  },
+  {
+    id: 'en-US-GuyNeural',
+    name: 'Guy (Nam - English US)',
+    lang: 'en-US',
+    gender: 'Male',
+    desc: 'Trầm ấm, phong thái tự tin, chuẩn Mỹ'
   }
 ];
 
@@ -82,7 +98,8 @@ function synthesizeChunk(text, voice = DEFAULT_VOICE, speed = 1.0) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&apos;');
 
-      const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='vi-VN'><voice name='${voice}'><prosody pitch='+0Hz' rate='${ratePercent}'>${escapedText}</prosody></voice></speak>`;
+      const lang = voice.startsWith('vi-') ? 'vi-VN' : 'en-US';
+      const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${lang}'><voice name='${voice}'><prosody pitch='+0Hz' rate='${ratePercent}'>${escapedText}</prosody></voice></speak>`;
       const ssmlMsg = `X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n${ssml}`;
       ws.send(ssmlMsg);
     });
@@ -145,8 +162,11 @@ function splitIntoChunks(text, maxChunkLen = 1800) {
 
 function getAudioFileName(chapterIndex, voice = DEFAULT_VOICE) {
   const padIdx = String(chapterIndex).padStart(4, '0');
-  const isMale = voice.includes('NamMinh');
-  return isMale ? `${padIdx}_namminh.mp3` : `${padIdx}_hoaimy.mp3`;
+  let tag = 'hoaimy';
+  if (voice.includes('NamMinh')) tag = 'namminh';
+  else if (voice.includes('Jenny')) tag = 'en_jenny';
+  else if (voice.includes('Guy')) tag = 'en_guy';
+  return `${padIdx}_${tag}.mp3`;
 }
 
 async function synthesizeChapterAudio({ bookId, chapterIndex, chapterData, voice = DEFAULT_VOICE, speed = 1.0, storage }) {

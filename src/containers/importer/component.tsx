@@ -305,7 +305,10 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
     if (!viewingChapterContent || !isElectron || !window.electronAPI) return;
     const voice = selectedVoice || 'vi-VN-HoaiMyNeural';
     this.setState({ isGeneratingAudio: true });
-    const voiceLabel = voice.includes('NamMinh') ? 'Nam Minh' : 'Hoài Mỹ';
+    let voiceLabel = 'Hoài Mỹ';
+    if (voice.includes('NamMinh')) voiceLabel = 'Nam Minh';
+    else if (voice.includes('Jenny')) voiceLabel = 'Jenny (EN)';
+    else if (voice.includes('Guy')) voiceLabel = 'Guy (EN)';
     toast.loading(`Đang tạo audio (${voiceLabel})...`, { id: 'tts_generate' });
     try {
       const res = await window.electronAPI.invoke('novel-generate-chapter-audio', {
@@ -864,8 +867,10 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                     onChange={this.handleChangeVoice}
                     disabled={isGeneratingAudio}
                   >
-                    <option value="vi-VN-HoaiMyNeural">Hoài Mỹ (Nữ - Mặc định)</option>
-                    <option value="vi-VN-NamMinhNeural">Nam Minh (Nam)</option>
+                    <option value="vi-VN-HoaiMyNeural">Hoài Mỹ (Nữ - Tiếng Việt)</option>
+                    <option value="vi-VN-NamMinhNeural">Nam Minh (Nam - Tiếng Việt)</option>
+                    <option value="en-US-JennyNeural">Jenny (Nữ - English US)</option>
+                    <option value="en-US-GuyNeural">Guy (Nam - English US)</option>
                   </select>
 
                   {chapterAudio && chapterAudio.exists ? (
@@ -886,7 +891,7 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
                       onClick={this.handleGenerateChapterAudio}
                       disabled={isGeneratingAudio}
                     >
-                      {isGeneratingAudio ? '⏳ Đang tổng hợp audio...' : `⚡ Tạo Audio (${selectedVoice === 'vi-VN-NamMinhNeural' ? 'Nam Minh' : 'Hoài Mỹ'})`}
+                      {isGeneratingAudio ? '⏳ Đang tổng hợp audio...' : `⚡ Tạo Audio (${selectedVoice?.includes('NamMinh') ? 'Nam Minh' : selectedVoice?.includes('Jenny') ? 'Jenny' : selectedVoice?.includes('Guy') ? 'Guy' : 'Hoài Mỹ'})`}
                     </button>
                   )}
                 </div>
