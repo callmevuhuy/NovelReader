@@ -1,6 +1,6 @@
 # Tùy chọn tải và lưu hình ảnh trong truyện
 
-**Ngày ghi nhận:** 2026-10-23  
+**Ngày ghi nhận:** 2026-10-23
 **Trạng thái:** TODO — yêu cầu sản phẩm; chưa thiết kế chi tiết hoặc triển khai.
 
 **Cập nhật 2026-10-24:** Chưa triển khai trong lượt QA này. Sanitizer importer hiện giữ an toàn nội dung văn bản và loại bỏ `<img>`; khi làm tính năng này, chỉ nhúng ảnh đã tải/kiểm tra cục bộ vào EPUB, không khôi phục ảnh từ xa trực tiếp. Việc xác minh UI import/restart còn chờ nên ảnh được giữ ở mức TODO riêng để tránh đổi hành vi tải khi luồng lõi chưa được kiểm tra trực tiếp.
@@ -23,6 +23,8 @@ Khi người dùng chọn cả hình ảnh, bản offline cần giữ thứ tự
 - Không tải hoặc thực thi ảnh/URL có dấu hiệu bị mã hóa hay bảo vệ; không vượt đăng nhập, paywall, anti-hotlink, CAPTCHA hoặc cơ chế chống tự động hóa.
 - Nếu ảnh lỗi, quá lớn/quá nhỏ theo ngưỡng, định dạng không hỗ trợ, URL hết hạn hoặc không thể giải mã: giữ văn bản chương, ghi cảnh báo có URL và nguyên nhân, cho phép bỏ qua/thử lại; hiển thị placeholder offline thay vì làm hỏng cả job.
 - Không tự nhúng nội dung từ URL từ xa vào EPUB cuối, để việc đọc offline không phụ thuộc mạng.
+
+
 
 ## Cần quyết định trong thiết kế
 

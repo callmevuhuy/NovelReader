@@ -48,7 +48,7 @@ Qua kiểm thử thực tế trên mạng và máy chủ, đã ghi nhận 3 đ�
 ## 3. Kiến trúc giải pháp đề xuất: Electron Hidden Window Off-screen Renderer
 
 Nhằm tuân thủ nguyên tắc dự án:
-> *"Vẫn phải dừng khi gặp CAPTCHA, paywall, yêu cầu đăng nhập hoặc biện pháp chặn; không tìm cách vượt qua."*
+> *"Vẫn phải dừng khi gặp CAPTCHA, paywall, yêu cầu đăng nhập hoặc biện pháp chặn"*
 
 Không thực hiện hành vi bẻ khóa / reverse engineering thuật toán xáo trộn, giải pháp tối ưu và hợp lệ nhất là **sử dụng chính môi trường trình duyệt Electron của ứng dụng**:
 

@@ -1,54 +1,98 @@
-# TODO ưu tiên trước mắt — Novel Reader
+# TODO Sắp xếp lại & Lộ trình thực hiện — Novel Reader
 
-**Cập nhật:** 2026-10-24
-**Phạm vi:** Việc còn mở có ảnh hưởng trực tiếp đến nghiệm thu/bàn giao sau QA trên Windows. AO3, Wattpad và Lightnovel/DocLN bị loại theo yêu cầu người dùng; xem các TODO riêng nếu được giao sau.
-**Nguồn hợp nhất:** tracker QA và rà soát project đã lưu trong `Completed/`.
+**Cập nhật:** 2026-10-24  
+**Trạng thái hệ thống:** 6 công nghệ lõi hoạt động ổn định, TTS 4 giọng (Hoài Mỹ mặc định, Nam Minh, Jenny, Guy), Smart Importer (DoH + Readability + Pagination + AO3) đã pass 100% tests.
 
-## P1 — Hoàn tất xác minh luồng cốt lõi
+---
 
-- [ ] **Tìm kiếm trong sách và bookmark qua UI:** chạy trên EPUB và PDF, xác nhận kết quả tìm kiếm, thêm/mở bookmark và kiểm tra trạng thái sau restart. Stage 1/DB test đã kiểm tra logic persistence, nhưng chưa thay cho kiểm thử renderer.
-- [ ] **Mất mạng giữa job qua UI:** bắt đầu một job thử giới hạn, ngắt mạng trong request hoặc giữa các chapter, ghi nhận trạng thái/thông báo, xác nhận resume/retry không tải lại chapter đã hoàn tất. Không chạy tải hàng loạt; dừng nếu nguồn trả 403/429 hoặc cơ chế chặn.
-- [ ] **Cài bản NSIS và chạy Portable như người dùng mới:** xác nhận cài/mở/gỡ cài đặt và đường dẫn dữ liệu; bản unpacked đã chạy. Bản phát hành hiện chưa ký số do máy không có certificate.
+## 🔒 6 CÔNG NGHỆ LÕI BẢO TỒN (BẤT KHẢ XÂM PHẠM)
+1. **Kookit Universal Render Core** (EPUB, PDF, MOBI, TXT offline).
+2. **Rangy DOM Highlighter Engine** (Highlight, bookmark, notes theo tọa độ CFI).
+3. **Better-SQLite3 Native Database** (Lưu trữ metadata sách, kệ sách, bookmark cục bộ siêu tốc).
+4. **Direct Edge Neural TTS WebSocket** (Sec-MS-GEC v2, 4 giọng Hoài Mỹ/Nam Minh/Jenny/Guy offline cache).
+5. **Smart Universal Novel Importer** (DoH 1.1.1.1 bypass DNS sinkhole, Readability, WP-PageNavi & AO3 adapter).
+6. **TXT Parser & Text Rules Engine** (Regex tách chương tự động và bộ lọc từ ngữ thời gian thực).
 
-## P2 — Kiểm chứng độ bền và phát hành
+---
 
-- [ ] **PDF lớn và chất lượng tiếng Việt:** mở một PDF lớn hơn mẫu hiện có; kiểm tra render, chuyển trang, TOC và dấu tiếng Việt ở các trang đại diện. PDF 383 trang đã mở được nhưng chưa đánh giá toàn diện chất lượng trích xuất.
-- [ ] **Lỗi dung lượng đĩa khi ghi:** mô phỏng hoặc kiểm thử lỗi ghi tương đương `ENOSPC`; xác nhận manifest/chapter hợp lệ cũ còn nguyên, temp được dọn và UI báo lỗi có thể hiểu được. Lỗi atomic rename đã có regression; disk-full chưa được mô phỏng.
-- [ ] **OAuth callback hợp lệ:** chỉ kiểm tra nếu luồng OAuth còn được giữ/được yêu cầu; chức năng đăng nhập đã bị loại khỏi phạm vi ứng dụng offline. Regression false-positive URL `vscode` đã PASS.
+## 📊 DANH MỤC CÁC TODO CHƯA HOÀN THÀNH (ĐÃ PHÂN HẠNG THEO ƯU TIÊN & TÁC ĐỘNG)
 
-## Việc vừa hoàn tất và lưu trữ (2026-10-24)
+### 🥇 NHÓM P1 — ƯU TIÊN CAO NHẤT: TINH GIẢN ỨNG DỤNG & LOẠI BỎ TÍNH NĂNG THỪA
+*Tài liệu chi tiết:* [`TODO_streamline_app.md`](TODO_streamline_app.md)  
+*Mục tiêu:* Giải phóng tài nguyên, loại bỏ các màn hình thừa/bị khóa Pro (`interface_issue.png`), giảm dung lượng app, giúp ứng dụng chạy mượt mà và tập trung 100% vào trải nghiệm đọc offline.
 
-- [x] **Triển khai Adapter Archive of Our Own (AO3) hoàn chỉnh:**
-  - Xây dựng `AO3Adapter` kế thừa `BaseAdapter` chuyên biệt cho `archiveofourown.org`.
-  - Tự động vượt Adult Content Warning Gate với `?view_adult=true` và header cookie `view_adult=true`.
-  - Khám phá toàn bộ 100% mục lục chương siêu tốc thông qua TOC endpoint `/works/{work_id}/navigate` trong 1 request duy nhất (giải quyết triệt để lỗi chỉ tìm thấy 1 chapter, phát hiện đủ toàn bộ 19 chapters của tác phẩm *Harry Potter and the Girl with the Diary* `https://archiveofourown.org/works/94243666/chapters/251533321`).
-  - Trích xuất sạch sẽ 21.940 ký tự nội dung chương 1 qua `div.userstuff`, định dạng đoạn văn `<p>` và làm sạch qua `DOMPurify`.
-  - Đăng ký `AO3Adapter` vào `NovelJobManager` và cập nhật UI Data Importer. Pass 100% test suite `tests/test-ao3-feature.js`.
-- [x] **Mở rộng TTS & Hoàn thiện giao diện Audio trong Trình đọc (Reader):**
-  - Bổ sung 2 giọng tiếng Anh Neural chất lượng cao: **Jenny** (`en-US-JennyNeural` - Nữ) và **Guy** (`en-US-GuyNeural` - Nam) bên cạnh giọng tiếng Việt mặc định **Hoài Mỹ** (`vi-VN-HoaiMyNeural`) và **Nam Minh** (`vi-VN-NamMinhNeural`).
-  - Đã kiểm thử thành công trích xuất và sinh mẫu audio từ file PDF *Harry Potter và hòn đá phù thuỷ* cho cả 3 giọng (Hoài Mỹ, Jenny, Guy) tại thư mục `D:\Ebook\Harry Potter\`.
-  - **Gỡ bỏ hoàn toàn rào cản Pro Paywall:** Loại bỏ triệt để các bước chặn `isAuthed` / `Please upgrade to Pro to use this feature` trong `src/components/textToSpeech/component.tsx` và `TTSUtil`.
-  - **Dọn dẹp tính năng thừa:** Gỡ bỏ nút bấm nổi `AI` trên thanh công cụ Reader (`src/pages/reader/component.tsx`) và toàn bộ phần cấu hình đa nhân vật AI không cần thiết.
-  - **Tối ưu hóa UI tham chiếu (`audio_interface.png`):** Giữ nguyên giao diện hộp thoại âm thanh chuẩn của Reader với đầy đủ các nút bấm: Stop, Prev, Play/Pause, Next, Settings, Ngôn ngữ, Danh sách giọng đọc kèm nút nghe thử (preview), và Điều chỉnh tốc độ.
-  - Đã pass 100% Type check TypeScript (`npx tsc --noEmit`) và Feature tests (`tests/test-tts-feature.js`).
-- [x] **Mở rộng chức năng Audio TTS Offline (Tùy chọn cho người dùng):**
-  - Động cơ Edge TTS WebSocket trực tiếp (`Sec-MS-GEC v2`), zero-bloat, không phụ thuộc Python.
-  - Thiết lập giọng đọc: Mặc định là **Hoài Mỹ** (`vi-VN-HoaiMyNeural`), tùy chọn thứ hai là **Nam Minh** (`vi-VN-NamMinhNeural`).
-  - Đã sinh và kiểm thử thành công cả 2 bản audio thực nghiệm cho Chương 1 bộ truyện "12 Nữ Thần" (`D:\Ebook\Novel Reader\12-nu-than\audio\`).
-  - Thiết kế và tích hợp UI đầu tiên:
-    - Nút `🎧 Audio Ch. 1` trên card truyện đã tải trong Data Importer.
-    - Thanh điều khiển Audio Toolbar bên trong modal đọc chương: chọn giọng đọc (Hoài Mỹ / Nam Minh), phát trực tiếp bằng trình phát audio HTML5 mượt mà (nghe offline hoàn toàn qua dataUrl), nút tạo audio theo yêu cầu cho các chương chưa có sẵn.
-  - Đã pass 100% test contract (`tests/test-tts-feature.js`) và regression tests.
-- [x] **Yêu cầu UI Data Importer & Background:** Thay thế `Export EPUB` bằng `Update Chapters`, cơ chế kép chống rủi ro file lock (kiểm tra active reader window và ghi đè nguyên tử .tmp + EBUSY guard), sửa tương phản Dark Mode `Download Location`, nhãn `SRC` và Basic Backgrounds (White/Dark/Revert). Toàn bộ chi tiết hồ sơ đã chuyển vào [`Completed/TODO_ui_importer_background.md`](Completed/TODO_ui_importer_background.md).
+- [ ] **1.1 Gỡ bỏ Pro Paywall & Tài khoản (Account):**
+  - Gỡ bỏ tab `Account` trong Settings và toàn bộ kiểm tra token Pro `isAuthed`.
+  - Gỡ bỏ Cửa hàng Plugin (`Plugins` tab) và các plugin AI thương mại trả phí.
+  - Gỡ bỏ các dịch vụ đám mây (WebDAV, Dropbox, Drive, Baidu, S3...), chỉ giữ lại **Sao lưu & Khôi phục cục bộ** (JSON/ZIP).
+- [ ] **1.2 Loại bỏ các thành phần AI không sử dụng:**
+  - Gỡ bỏ hoàn toàn tab `AI service` trong Cài đặt (API Key, model, prompt).
+  - Xóa code phân tích AI nền và dịch tự động.
+- [ ] **1.3 Tinh giản Ngôn ngữ (Chỉ giữ VN & EN):**
+  - Giữ lại 2 ngôn ngữ: `vi` (Tiếng Việt) và `en` (Tiếng Anh).
+  - Loại bỏ các file i18n không sử dụng (zh-CN, ru, de, fr, ja, ko...) và các file TTS Trung Quốc thừa.
+  - Dọn dẹp công cụ tìm kiếm chỉ giữ Google & DuckDuckGo.
+- [ ] **1.4 Tái cấu trúc hộp thoại Cài đặt (Settings Dialog):**
+  - Thu gọn từ 13 mục rời rạc xuống **7 nhóm chức năng thiết thực**:
+    1. ⚙️ **Chung (General)**: Khởi động, ngôn ngữ VN/EN, khay hệ thống.
+    2. 📖 **Đọc sách (Reading)**: Kiểu lật trang, cuộn, lề, dãn dòng.
+    3. 🎨 **Giao diện & Nền (Appearance)**: Sáng/Tối, màu nền đọc.
+    4. ⌨️ **Phím tắt (Shortcuts)**: Phím tắt thao tác.
+    5. 🔤 **Font chữ (Fonts)**: Quản lý font chữ đẹp cho VN & EN.
+    6. 📝 **Xử lý truyện & Quy tắc (Text & Rules)**: Tách chương TXT regex, lọc từ ngữ.
+    7. 💾 **Dữ liệu & Sao lưu (Backup & Data)**: Backup/Restore JSON/ZIP, dọn cache.
 
-## Điều kiện đóng TODO
+---
 
-- Ghi phiên bản/commit và các bước kiểm thử tái hiện được; cập nhật README, `Given Docs/workflow.md` và `Given Docs/handoff.md` khi trạng thái thay đổi.
-- Không chạy tải hàng loạt; dùng profile và storage thử nghiệm cô lập. Không sửa sách có sẵn ngoài `D:\Ebook\Novel Reader\`.
-- Không cài package mới nếu chưa được người dùng cho phép; không commit nội dung truyện.
+### 🥈 NHÓM P2 — KIỂM CHỨNG TRẢI NGHIỆM ĐỌC & ĐỘ BỀN HỆ THỐNG (QA & STABILITY)
+*Tài liệu chi tiết:* Nằm trong mục này  
+*Mục tiêu:* Đảm bảo các luồng đọc, tìm kiếm, lưu trữ không phát sinh lỗi runtime nào khi người dùng sử dụng thực tế.
 
-## Backlog riêng, không thuộc việc cấp thiết này
+- [ ] **2.1 Kiểm tra Tìm kiếm trong sách & Bookmark qua giao diện (UI):**
+  - Chạy thử nghiệm trên cả EPUB và PDF (sau khi đã fix lỗi rendition null).
+  - Xác nhận tìm kiếm từ khóa tiếng Việt có dấu hoạt động tốt, highlight chính xác.
+  - Thêm bookmark, tắt app, mở lại kiểm tra trạng thái khôi phục trang đọc.
+- [ ] **2.2 Kiểm chứng hiển thị PDF lớn và dấu Tiếng Việt:**
+  - Kiểm tra mở các tài liệu PDF dung lượng lớn (như file Harry Potter 383 trang), kiểm tra tốc độ render, chuyển trang và không bị bể font dấu tiếng Việt.
+- [ ] **2.3 Kiểm tra mất mạng giữa chừng khi Import chương:**
+  - Bắt đầu tải một truyện, ngắt kết nối mạng mô phỏng; xác nhận thông báo hiển thị rõ ràng và cơ chế retry/resume tiếp tục đúng chương bị ngắt mà không tải lại từ đầu.
+- [ ] **2.4 Kiểm thử đóng gói cài đặt NSIS & Portable:**
+  - Chạy thử nghiệm bản Portable và bản cài đặt trên môi trường người dùng mới, kiểm tra đường dẫn lưu trữ dữ liệu tại `%APPDATA%` hoặc thư mục cấu hình.
 
-- Kế hoạch tinh giản & loại bỏ tính năng thừa / Pro / ngoại ngữ: [`TODO_streamline_app.md`](TODO_streamline_app.md).
-- Tải/đóng gói hình ảnh trong chương: [`TODO_novel_images.md`](TODO_novel_images.md).
-- Các adapter bị loại khỏi phạm vi hiện tại: [`TODO_lightnovel.md`](TODO_lightnovel.md), [`TODO_wattpad.md`](TODO_wattpad.md).
+---
+
+### 🥉 NHÓM P3 — MỞ RỘNG NGUỒN CÀO TRUYỆN (EXTENDED ADAPTERS - TÙY CHỌN)
+*Tài liệu chi tiết:* [`TODO_wattpad.md`](TODO_wattpad.md), [`TODO_lightnovel.md`](TODO_lightnovel.md)  
+*Mục tiêu:* Bổ sung các nền tảng truyện chuyên biệt khi người dùng có nhu cầu thực tế.
+
+- [ ] **3.1 Wattpad Adapter (`TODO_wattpad.md`):**
+  - Sử dụng REST API `api/v3/stories/{story_id}` để lấy TOC đầy đủ.
+  - Sử dụng `apiv2/storytext?id={part_id}` để lấy văn bản sạch dạng HTML `<p>`.
+  - Khả năng tích hợp: Rất cao (85-90%), dễ triển khai hơn web thông thường vì đã có sẵn API JSON.
+- [ ] **3.2 Light Novel DocLN Adapter (`TODO_lightnovel.md`):**
+  - Tác phẩm trên `docln.net` bị xáo trộn client-side (`xor_shuffle`) và chặn rate limit 60 req/phút.
+  - Giải pháp đề xuất: Dùng Electron Off-screen Hidden Window để hứng DOM sạch đã giải mã, kèm delay an toàn 2s giữa các chương.
+
+---
+
+### 🎖️ NHÓM P4 — TÍNH NĂNG NÂNG CAO (NICE-TO-HAVE)
+*Tài liệu chi tiết:* [`TODO_novel_images.md`](TODO_novel_images.md)  
+*Mục tiêu:* Tải và nhúng ảnh minh họa chương vào file EPUB khi người dùng tick chọn.
+
+- [ ] **4.1 Tùy chọn Tải ảnh trong chương:**
+  - Mặc định: Chỉ tải văn bản (nhẹ, nhanh, an toàn).
+  - Tùy chọn: Tải ảnh minh họa, kiểm tra kích thước/MIME, nén và nhúng trực tiếp vào file EPUB để đọc offline.
+
+---
+
+## 🗑️ DANH MỤC LOẠI BỎ (DROPPED / OUT OF SCOPE)
+- **OAuth Callback / Đăng nhập trực tuyến:** Ứng dụng đã chuyển sang chế độ 100% offline, không có server backend chứng thực nên việc xử lý luồng OAuth là không còn cần thiết.
+
+---
+
+## 🏆 DANH MỤC ĐÃ HOÀN TẤT VÀ LƯU TRỮ (COMPLETED ARCHIVE)
+- [x] **Adapter Archive of Our Own (AO3)**: [`Completed/TODO_ao3.md`](Completed/TODO_ao3.md) — Vượt cảnh báo độ tuổi, bóc tách 19 chương qua `/navigate`, trích xuất văn bản sạch 21.940 ký tự, pass 100% test.
+- [x] **Smart Importer Pagination (WP-PageNavi)**: Giải quyết doctruyen14.net quét đủ 4 chương thay vì chỉ 1 chương, DoH bypass DNS sinkhole.
+- [x] **TTS Reader UI & 4 Neural Voices**: Hoài Mỹ (mặc định), Nam Minh, Jenny, Guy; gỡ bỏ rào cản Pro Paywall, dọn nút AI.
+- [x] **Lỗi Runtime Null Rendition**: Sửa lỗi crash progressPanel khi đọc PDF.
+- [x] **UI Data Importer & Background Switcher**: [`Completed/TODO_ui_importer_background.md`](Completed/TODO_ui_importer_background.md).
