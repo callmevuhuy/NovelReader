@@ -14,6 +14,7 @@
 | **Generic Importer** | Đa nguồn WordPress | **Hoàn tất 100%** | WP-PageNavi, DoH 1.1.1.1 | Quét phân trang tự động, bypass DNS sinkhole |
 | **AO3 (Archive of Our Own)** | `archiveofourown.org` | **Hoàn tất 100%** | REST `/navigate` TOC | Tự động vượt Adult Warning, trích xuất sạch |
 | **Wattpad** | `wattpad.com` | **Hoàn tất 100%** | REST API v3 + `storytext` | Nhận diện Story/Chapter URL, chặn Paywall |
+| **Smart Omni-Search** | Multi-engine Waterfall | **Đang triển khai** | Wattpad → AO3 → History → Web | Tìm kiếm keyword, Confidence Scoring Top 5 |
 | **Light Novel DocLN** | `docln.net` | **Hoãn / Chờ chỉ đạo** | Đề xuất Off-screen Electron | Client-side `xor_shuffle`, rate limit 60 req/phút |
 
 ---
@@ -87,3 +88,44 @@
 
 ### 3.2 Trạng thái hiện tại
 Tạm hoãn theo chỉ đạo của người dùng. Tài liệu thiết kế sẵn sàng kích hoạt bất cứ khi nào có yêu cầu.
+
+---
+
+## 4. TÍNH NĂNG SMART OMNI-SEARCH (TÌM KIẾM ĐA NGUỒN THEO TỪ KHÓA) — [KẾ HOẠCH & TIẾN ĐỘ]
+
+### 4.1 Bối cảnh & Yêu cầu từ Người dùng
+- Thay vì bắt buộc người dùng phải chủ động lướt web tìm URL rồi dán vào app, ứng dụng cung cấp cơ chế **Tìm kiếm từ khóa thông minh (Smart Omni-Search)** ngay tại tab Data Importer.
+- Giao diện cung cấp **2 Option** rõ ràng:
+  1. **Option 1 — Nhập URL:** Dành cho trường hợp người dùng đã có sẵn link tác phẩm/chương (giữ nguyên tính năng cũ).
+     - Placeholder: `"Nhập URL (Ex:https://archiveofourown.org/works/94243666/chapters/253516006"`
+  2. **Option 2 — Tìm kiếm keyword:** Người dùng nhập tên truyện, tiểu thuyết, từ khóa bất kỳ.
+     - Placeholder: `"Nhập tên tác phẩm( Ex: Harry Potter and the Order of the Phoenix"`
+
+### 4.2 Kiến trúc Tìm kiếm Tuần tự (Waterfall Search Strategy)
+Để đảm bảo tốc độ nhanh, tỷ lệ trúng cao và an toàn tuyệt đối trước Cloudflare/Anti-bot, hệ thống thực hiện tìm kiếm theo thứ tự ưu tiên:
+1. **Ưu tiên 1 — Wattpad Search API:**
+   - Endpoint: `https://www.wattpad.com/api/v3/stories?query={keyword}&limit=5`
+   - Bóc tách: Title, Author, Cover, Description, Parts count, Story URL.
+2. **Ưu tiên 2 — AO3 (Archive of Our Own) Scraper:**
+   - Endpoint: `https://archiveofourown.org/works/search?work_search[query]={keyword}`
+   - Bóc tách: Title, Author, Chapters count, Work URL.
+3. **Ưu tiên 3 — Nguồn lịch sử đã từng tải (Domain History Scraper):**
+   - Quét danh sách các domain mà người dùng từng tải truyện thành công (lưu trong `manifest.json` của thư mục `D:\Ebook\Novel Reader\novels\`).
+   - Gửi truy vấn nội bộ: `https://{domain}/?s={keyword}` hoặc `/tim-kiem?q={keyword}`.
+4. **Ưu tiên 4 — Web Search Fallback (Chỉ 1 lượt trang đầu, giới hạn số request):**
+   - **Google Search (Trang 1):** Chỉ lấy kết quả trang 1 để tránh bị bot detection, bóc tách URL và tiêu đề.
+   - **DuckDuckGo Lite:** Fallback qua `https://lite.duckduckgo.com/lite/` khi Google bị chặn hoặc rate limit.
+
+### 4.3 Cơ chế Ngắt Sớm (Early Exit) & Chấm Điểm Tin Cậy (Confidence Scoring)
+- **Early Exit:** Khi bất kỳ nguồn ưu tiên nào tìm thấy kết quả có độ tin cậy $\ge 0.85$ (8.5/10), hệ thống **ngắt ngay lập tức** các bước tiếp theo để tiết kiệm thời gian phản hồi (~1-2 giây).
+- **Thang điểm tin cậy (Confidence Score 0.0 – 1.0):**
+  - $\ge 0.8$: **Xanh lá** (Rất tin cậy, tên truyện khớp cao, có mục lục rõ ràng).
+  - $0.5 - 0.79$: **Vàng** (Khớp một phần, từ khóa tương đồng).
+  - $< 0.5$: **Xám** (Độ tin cậy thấp).
+  - **Cảnh báo đặc biệt:** Nếu toàn bộ Top 5 kết quả đều có độ tin cậy $< 0.5$, hệ thống hiển thị thông báo/banner cảnh báo để người dùng kiểm tra kỹ hoặc nhập trực tiếp URL chính xác.
+
+### 4.4 Trạng thái triển khai
+- [x] **Issue 1 (Đổi placeholder & Toggle 2 Option trong Data Importer):** Đã hoàn tất cả UI switch, placeholder URL và keyword theo đúng mẫu chuẩn.
+- [x] **Issue 2 (Fix tên Koodo Reader -> Novel Reader trên Window Title & Tab):** Đã sửa triệt để trong `main.js`, `src/containers/viewer/component.tsx`, `src/pages/reader/component.tsx`, `src/components/emptyCover/index.tsx`.
+- [ ] **Lõi OmniSearchService:** Đang chuẩn bị triển khai module `src/utils/main/importer/omni-search.js` và IPC `novel-omni-search`.
+

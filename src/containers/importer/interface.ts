@@ -29,9 +29,23 @@ export interface NovelManifest {
   chapters: ChapterItem[];
 }
 
+export interface SearchResultItem {
+  title: string;
+  url: string;
+  source: string;
+  confidence: number;
+  author?: string;
+  snippet?: string;
+}
+
 export interface NovelImporterState {
   activeTab: 'new' | 'saved';
+  importMode: 'url' | 'search';
   inputUrl: string;
+  searchKeyword: string;
+  isSearching: boolean;
+  searchResults: SearchResultItem[];
+  searchWarning: string | null;
   isInspecting: boolean;
   inspectResult: any | null;
   startChapter: number;

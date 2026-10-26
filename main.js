@@ -15,6 +15,7 @@ const {
   net,
   session,
 } = require("electron");
+app.name = "Novel Reader";
 const path = require("path");
 const { pathToFileURL } = require("url");
 const isDev = require("electron-is-dev");
@@ -231,6 +232,7 @@ store.set("appVersion", packageJson.version);
 store.set("appPlatform", os.platform() + " " + os.release());
 const mainWinDisplayScale = store.get("mainWinDisplayScale") || 1;
 let options = {
+  title: "Novel Reader",
   width: parseInt(store.get("mainWinWidth") || 1050) / mainWinDisplayScale,
   height: parseInt(store.get("mainWinHeight") || 660) / mainWinDisplayScale,
   x: parseInt(store.get("mainWinX")),
@@ -880,6 +882,7 @@ const createMainWin = () => {
     }
     if (isAutoFullscreen === "yes" || isAutoMaximize === "yes") {
       readerWindow = new BrowserWindow(options);
+      readerWindow.setTitle("Novel Reader");
       readerWindow.webContents.on(
         "console-message",
         (_event, level, message) => {
@@ -912,6 +915,7 @@ const createMainWin = () => {
         hasShadow: isMergeWord === "yes" ? false : true,
         transparent: isMergeWord === "yes" ? true : false,
       });
+      readerWindow.setTitle("Novel Reader");
       readerWindow.webContents.on(
         "console-message",
         (_event, level, message) => {
@@ -1891,6 +1895,7 @@ const createMainWin = () => {
         readerWindowList.push(readerWindow);
       }
       readerWindow = new BrowserWindow(options);
+      readerWindow.setTitle("Novel Reader");
       if (store.get("isAlwaysOnTop") === "yes") {
         readerWindow.setAlwaysOnTop(true);
       }

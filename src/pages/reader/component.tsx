@@ -240,6 +240,9 @@ class Reader extends React.Component<ReaderProps, ReaderState> {
           : ConfigService.getReaderConfig("readerMode") || "double";
       this.props.handleReaderMode(readerMode);
       this.props.handleReadingBook(book);
+      if (book.name) {
+        document.title = `${book.name} - Novel Reader`;
+      }
       // Start event-driven reading-time tracking
       this.readingTimeUtil.start(book.key);
       // Initialise UI duration from persisted total

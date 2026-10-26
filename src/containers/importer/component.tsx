@@ -13,7 +13,12 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
     super(props);
     this.state = {
       activeTab: 'new',
-      inputUrl: 'https://truyensac.buzz/doc-truyen/12-nu-than-chuong-1-287668',
+      importMode: 'url',
+      inputUrl: '',
+      searchKeyword: '',
+      isSearching: false,
+      searchResults: [],
+      searchWarning: null,
       isInspecting: false,
       inspectResult: null,
       startChapter: 1,
@@ -96,6 +101,52 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
       }
     } catch (err: any) {
       console.error('Error fetching saved novels:', err);
+    }
+  };
+
+  handleSelectSearchResult = (url: string) => {
+    this.setState({ inputUrl: url, importMode: 'url' }, () => {
+      this.handleInspect();
+    });
+  };
+
+  handleSearch = async () => {
+    const { searchKeyword } = this.state;
+    if (!searchKeyword || !searchKeyword.trim()) {
+      toast.error('Vui lòng nhập tên tác phẩm cần tìm');
+      return;
+    }
+    if (!isElectron || !window.electronAPI) {
+      toast.error('Chức năng tìm kiếm chỉ khả dụng trên ứng dụng Novel Reader');
+      return;
+    }
+    this.setState({ isSearching: true, searchWarning: null, searchResults: [] });
+    try {
+      const res = await window.electronAPI.invoke('novel-omni-search', { keyword: searchKeyword.trim() });
+      if (res && res.success) {
+        const results = res.results || [];
+        const isAllLow = results.length > 0 && results.every((r: any) => (r.confidence || 0) < 0.5);
+        this.setState({
+          searchResults: results,
+          searchWarning: isAllLow
+            ? 'Tất cả kết quả tìm kiếm có độ tin cậy thấp (< 0.5 điểm). Vui lòng kiểm tra kỹ hoặc nhập trực tiếp URL chính xác.'
+            : null,
+          isSearching: false,
+        });
+        if (results.length === 0) {
+          toast('Không tìm thấy kết quả phù hợp cho từ khóa này', { icon: '🔍' });
+        }
+      } else {
+        this.setState({
+          isSearching: false,
+          searchWarning: res?.error || 'Không thể tìm kiếm lúc này. Vui lòng thử lại.',
+        });
+      }
+    } catch (err: any) {
+      this.setState({
+        isSearching: false,
+        searchWarning: err?.message || 'Lỗi khi thực hiện tìm kiếm',
+      });
     }
   };
 
@@ -437,7 +488,12 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
   render() {
     const {
       activeTab,
+      importMode,
       inputUrl,
+      searchKeyword,
+      isSearching,
+      searchResults,
+      searchWarning,
       isInspecting,
       inspectResult,
       startChapter,
@@ -522,31 +578,122 @@ class NovelImporter extends React.Component<NovelImporterProps, NovelImporterSta
 
         {activeTab === 'new' ? (
           <>
-            {/* Input card */}
+            {/* Input card with Mode Switcher */}
             <div className="importer-card">
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#666', marginBottom: '8px' }}>
-                Story / Novel URL or Chapter URL:
-              </label>
-              <div className="importer-input-group">
-                <input
-                  type="text"
-                  className="importer-input"
-                  placeholder="e.g. https://truyencogiaothaox.net/truyen/... or https://truyensac.buzz/..."
-                  value={inputUrl}
-                  onChange={(e) => this.setState({ inputUrl: e.target.value })}
-                  onKeyDown={(e) => e.key === 'Enter' && this.handleInspect()}
-                />
+              <div className="importer-mode-switcher">
                 <button
-                  className="importer-btn-primary"
-                  onClick={this.handleInspect}
-                  disabled={isInspecting}
+                  type="button"
+                  className={`importer-mode-btn ${importMode === 'url' ? 'active' : ''}`}
+                  onClick={() => this.setState({ importMode: 'url' })}
                 >
-                  {isInspecting ? 'Inspecting...' : 'Inspect URL'}
+                  <span className="icon-link"></span> Nhập URL
+                </button>
+                <button
+                  type="button"
+                  className={`importer-mode-btn ${importMode === 'search' ? 'active' : ''}`}
+                  onClick={() => this.setState({ importMode: 'search' })}
+                >
+                  <span className="icon-search"></span> Tìm kiếm keyword
                 </button>
               </div>
-              <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>
-                Supported source adapters: <strong>TruyenSac, Archive of Our Own (AO3), WordPress Madara, and generic web novel sites</strong> (sequential polite scraping with configurable delay).
-              </div>
+
+              {importMode === 'url' ? (
+                <>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#666', marginBottom: '8px' }}>
+                    Story / Novel URL or Chapter URL:
+                  </label>
+                  <div className="importer-input-group">
+                    <input
+                      type="text"
+                      className="importer-input"
+                      placeholder="Nhập URL (Ex:https://archiveofourown.org/works/94243666/chapters/253516006"
+                      value={inputUrl}
+                      onChange={(e) => this.setState({ inputUrl: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && this.handleInspect()}
+                    />
+                    <button
+                      className="importer-btn-primary"
+                      onClick={this.handleInspect}
+                      disabled={isInspecting}
+                    >
+                      {isInspecting ? 'Inspecting...' : 'Inspect URL'}
+                    </button>
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>
+                    Supported source adapters: <strong>TruyenSac, Archive of Our Own (AO3), Wattpad, WordPress Madara, and generic web novel sites</strong> (sequential polite scraping with configurable delay).
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#666', marginBottom: '8px' }}>
+                    Tìm kiếm tác phẩm thông minh đa nguồn (Wattpad, AO3, Web):
+                  </label>
+                  <div className="importer-input-group">
+                    <input
+                      type="text"
+                      className="importer-input"
+                      placeholder="Nhập tên tác phẩm( Ex: Harry Potter and the Order of the Phoenix"
+                      value={searchKeyword}
+                      onChange={(e) => this.setState({ searchKeyword: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && this.handleSearch()}
+                    />
+                    <button
+                      className="importer-btn-primary"
+                      onClick={this.handleSearch}
+                      disabled={isSearching}
+                    >
+                      {isSearching ? 'Đang tìm...' : 'Tìm kiếm'}
+                    </button>
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>
+                    Thứ tự ưu tiên: <strong>Wattpad → AO3 → Các web đã từng tải → Tìm kiếm Web an toàn</strong>.
+                  </div>
+
+                  {searchWarning && (
+                    <div className="search-warning-banner">
+                      <span className="icon-alert-triangle" style={{ fontSize: '16px' }}></span>
+                      <span>{searchWarning}</span>
+                    </div>
+                  )}
+
+                  {searchResults && searchResults.length > 0 && (
+                    <div className="importer-search-list">
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#666', marginTop: '6px' }}>
+                        Top kết quả đề xuất ({searchResults.length}):
+                      </div>
+                      {searchResults.map((item, idx) => {
+                        const conf = item.confidence || 0;
+                        const badgeClass = conf >= 0.8 ? 'high' : conf >= 0.5 ? 'medium' : 'low';
+                        const scoreText = (conf * 10).toFixed(1) + ' / 10';
+                        return (
+                          <div key={idx} className="importer-search-item">
+                            <div className="search-item-info">
+                              <div className="search-item-title-row">
+                                <span className={`confidence-badge ${badgeClass}`} title={`Độ tin cậy: ${(conf * 100).toFixed(0)}%`}>
+                                  {scoreText}
+                                </span>
+                                <span className="search-item-title" title={item.title}>{item.title}</span>
+                              </div>
+                              <div className="search-item-meta">
+                                <span>Nguồn: <strong>{item.source}</strong></span>
+                                {item.author && <span>Tác giả: <strong>{item.author}</strong></span>}
+                              </div>
+                              {item.snippet && <div className="search-item-snippet">{item.snippet}</div>}
+                            </div>
+                            <button
+                              className="importer-btn-primary"
+                              style={{ padding: '6px 14px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                              onClick={() => this.handleSelectSearchResult(item.url)}
+                            >
+                              Tải truyện này
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
             {/* Novel Info Preview */}
