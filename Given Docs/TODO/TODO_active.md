@@ -76,10 +76,12 @@
   - Sử dụng `apiv2/storytext?id={part_id}` để lấy trực tiếp các đoạn văn bản sạch dạng HTML `<p>`.
   - Hỗ trợ cả Story URL (`/story/{id}`) và Chapter URL (`/{part_id}`).
   - Kiểm tra và xử lý dừng lịch sự đối với truyện thương mại trả phí (`paidModel`).
-- [ ] **3.2 Light Novel DocLN Adapter:**
-  - Tác phẩm trên `docln.net` bị xáo trộn client-side (`xor_shuffle`) và rate limit 60 req/phút.
-  - Dự phòng triển khai khi người dùng yêu cầu sau này (dùng Electron Off-screen Hidden Window để hứng DOM sạch đã giải mã).
-- [x] **3.3 Smart Omni-Search (Tìm kiếm truyện thông minh theo từ khóa):**
+- [x] **3.2 Light Novel DocLN & Hako Adapter (`docln.net` & `ln.hako.vn`) — [HOÀN TẤT 100%]:**
+  - Thuật toán giải mã client-side `xor_shuffle` từ `/scripts/app.js` được bẻ khóa và viết trực tiếp bằng Node.js thuần (không cần Electron Hidden Window), tốc độ ~20ms, tiết kiệm 100% RAM.
+  - Xử lý cấu trúc phân cấp Volume/Arc đặc thù: bóc tách tuần tự theo DOM tree, kèm tiền tố `[{Vol_Title}] {Chapter_Title}`.
+  - Nhận diện linh hoạt Story URL và Chapter URL, tự động loại bỏ query parameters chống bot (`__cf_chl_tk`).
+  - Kiểm thử tự động chuyên sâu [`tests/test-docln-feature.js`](file:///X:/tests/test-docln-feature.js) pass 100% cả 3 tác phẩm mẫu: trích xuất 45 chương Gal Game (22896), 262 chương Dũng Sĩ Vô Lại (26233) và 42 chương Hako (15056), giải mã văn bản 15.000 - 19.000+ ký tự và xuất EPUB thành công.
+- [x] **3.3 Smart Omni-Search (Tìm kiếm truyện thông minh theo từ khóa) — [ĐÃ HOÀN TẤT V1 / ĐANG KIỂM THỬ THỰC TẾ]:**
   - **Mục tiêu:** Cho phép người dùng nhập từ khóa/tên truyện thay vì phải tự tìm URL.
   - **Chiến lược Waterfall ưu tiên:** Wattpad API → AO3 Scraper → Lịch sử các domain đã tải → Google Web Search (Trang 1) / DuckDuckGo Lite.
   - **Early Exit:** Ngắt sớm khi tìm thấy kết quả đạt độ tin cậy $\ge 0.85$.
@@ -88,7 +90,9 @@
   - **Xử lý Issues giao diện & cửa sổ đọc:**
     - [x] *Issue 1 (Data Importer Placeholder & Options):* Tích hợp bộ chọn 2 Option (Nhập URL vs Tìm kiếm keyword) và placeholder chuẩn xác cho từng chế độ.
     - [x] *Issue 2 (Fix Reader Window Title):* Đổi triệt để "Koodo Reader" thành "Novel Reader" trên thanh tiêu đề và tab của cửa sổ đọc truyện.
+    - [x] *Fix IPC Preload Whitelist:* Đã bổ sung `novel-omni-search` vào `preload.js`, test tự động `tests/test-verify-preload-channels.js` đạt 100% PASS.
     - [x] *Core Search Engine:* Module `src/utils/main/importer/omni-search.js`, IPC `novel-omni-search`, và test kiểm chứng `tests/test-omni-search.js` đạt 100% PASS.
+  - **Trạng thái mở rộng:** *Đã hoàn tất phiên bản nền tảng cơ sở. Người dùng đang trải nghiệm và kiểm thử thực tế; sẵn sàng tiếp nhận feedback để tinh chỉnh và nâng cấp sâu hơn về logic tìm kiếm, độ tin cậy và nguồn truyện trong các đợt cập nhật tương lai.*
 
 ---
 

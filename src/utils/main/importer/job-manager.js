@@ -2,6 +2,7 @@ const NovelStorage = require('./novel-storage');
 const TruyenSacAdapter = require('./adapters/truyensac');
 const AO3Adapter = require('./adapters/ao3');
 const WattpadAdapter = require('./adapters/wattpad');
+const DocLNAdapter = require('./adapters/docln');
 const GenericNovelAdapter = require('./adapters/generic');
 
 class NovelJobManager {
@@ -11,6 +12,7 @@ class NovelJobManager {
       new TruyenSacAdapter(),
       new AO3Adapter(),
       new WattpadAdapter(),
+      new DocLNAdapter(),
       new GenericNovelAdapter(),
     ];
     this.activeJobs = new Map(); // bookId -> { status, shouldPause, progress, currentChapter }
@@ -28,7 +30,7 @@ class NovelJobManager {
   async inspectNovel(url) {
     const adapter = this.getAdapter(url);
     if (!adapter) {
-      throw new Error(`No adapter found for URL: ${url}. Supported: TruyenSac, WordPress Madara, and generic novel sites.`);
+      throw new Error(`No adapter found for URL: ${url}. Supported: TruyenSac, AO3, Wattpad, DocLN, and generic novel sites.`);
     }
 
     const info = await adapter.inspectNovel(url);
@@ -168,6 +170,9 @@ class NovelJobManager {
       throw new Error(`No pending chapters found to download in range ${startIdx} - ${maxIdx}.`);
     }
 
+    const isStrictRateLimit = adapter.name === 'DocLN' || (manifest.domain && (manifest.domain.includes('docln') || manifest.domain.includes('hako')));
+    const minDelay = isStrictRateLimit ? 1500 : 1000;
+
     const jobState = {
       bookId,
       status: 'downloading',
@@ -177,7 +182,7 @@ class NovelJobManager {
       currentChapterIndex: startIdx,
       currentChapterTitle: '',
       error: null,
-      delayMs: Math.max(delayMs, 1000) // Minimum 1s delay per rule
+      delayMs: Math.max(delayMs, minDelay)
     };
 
     this.activeJobs.set(bookId, jobState);
@@ -201,7 +206,23 @@ class NovelJobManager {
           jobState.currentChapterTitle = item.title;
 
           try {
-            const fetched = await adapter.fetchChapter(item.url);
+            let fetched = null;
+            let fetchAttempts = 0;
+            while (fetchAttempts < 2 && !fetched) {
+              fetchAttempts++;
+              try {
+                fetched = await adapter.fetchChapter(item.url);
+              } catch (fetchErr) {
+                if (fetchAttempts < 2 && (fetchErr.message.includes('429') || fetchErr.message.includes('rate') || fetchErr.message.includes('limit'))) {
+                  console.warn(`[RateLimit] Chapter ${item.index} hit rate limit. Backing off 5s before retry...`);
+                  await new Promise(r => setTimeout(r, 5000));
+                  jobState.delayMs = Math.max(jobState.delayMs, 2000);
+                } else {
+                  throw fetchErr;
+                }
+              }
+            }
+
             this.storage.saveChapter(bookId, {
               index: item.index,
               id: item.id || fetched.id,

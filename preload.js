@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 const INVOKE_CHANNELS = new Set([
+  "novel-omni-search",
   "novel-inspect",
   "novel-fetch-chapter",
   "novel-start-job",

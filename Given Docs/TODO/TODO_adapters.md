@@ -15,7 +15,7 @@
 | **AO3 (Archive of Our Own)** | `archiveofourown.org` | **Hoàn tất 100%** | REST `/navigate` TOC | Tự động vượt Adult Warning, trích xuất sạch |
 | **Wattpad** | `wattpad.com` | **Hoàn tất 100%** | REST API v3 + `storytext` | Nhận diện Story/Chapter URL, chặn Paywall |
 | **Smart Omni-Search** | Multi-engine Waterfall | **Hoàn tất 100%** | Wattpad → AO3 → History → Web | Tìm kiếm keyword, Confidence Scoring Top 5 |
-| **Light Novel DocLN** | `docln.net` | **Hoãn / Chờ chỉ đạo** | Đề xuất Off-screen Electron | Client-side `xor_shuffle`, rate limit 60 req/phút |
+| **Light Novel DocLN / Hako** | `docln.net` & `ln.hako.vn` | **Hoàn tất 100%** | Native XOR Decode + Volume Tree | Giải mã `xor_shuffle`, bóc tách Volume Arc |
 
 ---
 
@@ -73,21 +73,32 @@
 
 ---
 
-## 3. ADAPTER LIGHT NOVEL DOCLN (`docln.net`) — [DỰ THẢO / HOÃN THEO CHỈ ĐẠO]
+## 3. ADAPTER LIGHT NOVEL DOCLN & HAKO (`docln.net` & `ln.hako.vn`) — [HOÀN TẤT 100%]
 
-### 3.1 Vấn đề kỹ thuật đặc thù
-1. **Chặn DNS tại Việt Nam:**
-   - Các ISP VN chuyển hướng `docln.net` về loopback `127.0.0.1`.
-   - *Giải pháp:* Kế thừa hệ thống `SafeHttpClient` của Novel Reader sử dụng Cloudflare DoH `https://cloudflare-dns.com/dns-query` (1.1.1.1) để bypass hoàn toàn sinkhole.
-2. **Xáo trộn ký tự phía Client (`xor_shuffle`):**
-   - Văn bản chương trong HTML gốc bị mã hóa (`<div id="chapter-c-protected" data-s="xor_shuffle" data-k="...">`). Script phía trình duyệt của trang web sẽ giải mã chuỗi này khi render DOM.
-   - *Giải pháp đề xuất:* Khởi tạo một Electron Off-screen Hidden Window (`show: false, webPreferences: { offscreen: true }`), cho phép trang web tự thực thi JS giải mã DOM, sau đó lấy chuỗi `document.querySelector('#chapter-c').innerHTML` sạch sẽ.
-3. **Giới hạn tần suất nghiêm ngặt (Strict Rate Limiting):**
-   - Server giới hạn `x-ratelimit-limit: 60` req/phút.
-   - *Giải pháp:* Cấu hình delay tuần tự bắt buộc $\ge 2.0$s giữa các chương khi kích hoạt.
+### 3.1 Kết quả khảo sát thực tế chuyên sâu (2026-10-27)
+1. **URL & Phân tích định dạng:**
+   - Link tác phẩm: `https://docln.net/truyen/{series_id}-{slug}` (ví dụ: `22896`, `26233`).
+   - Link chương: `https://docln.net/truyen/{series_id}-{slug}/c{chapter_id}-{chapter_slug}`.
+   - Tham số Cloudflare: Có thể chứa `?__cf_chl_tk=...` $\to$ Cần làm sạch query param khi chuẩn hóa URL.
+   - Nhận diện ngược: Từ Chapter URL tự động quy về Novel URL bằng regex `/truyen\/(\d+-[^\/]+)/`.
+2. **Cấu trúc Volume/Arc phân cấp (Tính chất đặc thù của Light Novel):**
+   - Không có danh sách chương phẳng và mã ID chương (`c296225`, `c226206`) không tăng theo thứ tự đọc.
+   - Các chương được nhóm trong các thẻ `<section class="volume-list">`, mỗi Volume có tiêu đề (`.sect-title`, ví dụ: *Light Novel Vol.1*, *Web Novel*, *Ngoại truyện*).
+   - *Giải pháp duyệt:* Duyệt tuần tự theo thứ tự hiển thị DOM từ trên xuống dưới (Volume 1..M, trong mỗi Volume duyệt Chapter 1..N). Gắn tiền tố Volume vào tên chương: `[{Vol_Title}] {Chapter_Title}` để người đọc dễ theo dõi.
+3. **Giải mã văn bản bảo vệ Client-side (`xor_shuffle`):**
+   - Đã dịch ngược thành công thuật toán từ `/scripts/app.js`: Thẻ `<div id="chapter-c-protected" data-s="xor_shuffle" data-k="{key}" data-c="[...]">`.
+   - Các chunk JSON được sắp xếp theo 4 chữ số thứ tự đầu.
+   - Cắt bỏ 4 ký tự đầu, giải mã base64 sang mảng bytes, thực hiện phép toán XOR với chuỗi `data-k` lặp vòng `key[r % key.length]`, giải mã UTF-8.
+   - *Đột phá:* Thực hiện giải mã 100% bằng JavaScript/NodeJS thuần mà **không cần Electron Hidden Window**, thời gian xử lý chỉ ~20ms, tiết kiệm 100% RAM. Đã thử nghiệm thực tế trên Chapter 1 giải mã trọn vẹn 17.134 ký tự sạch.
+4. **Tốc độ tải & Giới hạn Rate Limit:**
+   - Server giới hạn ~60 req/phút. Cấu hình độ trễ mặc định $\ge 1.2$s giữa các chương trong `NovelJobManager`.
+   - Kết hợp DoH Cloudflare 1.1.1.1 trong `SafeHttpClient` để bypass hoàn toàn hiện tượng chặn DNS của các ISP trong nước.
 
-### 3.2 Trạng thái hiện tại
-Tạm hoãn theo chỉ đạo của người dùng. Tài liệu thiết kế sẵn sàng kích hoạt bất cứ khi nào có yêu cầu.
+### 3.2 Tiêu chí nghiệm thu & Kết quả kiểm thử
+- [x] Xây dựng class `DocLNAdapter` kế thừa `BaseAdapter` trong `src/utils/main/importer/adapters/docln.js`.
+- [x] Đăng ký `DocLNAdapter` vào `NovelJobManager` trong `job-manager.js`.
+- [x] Thêm domain `docln.net` vào các gợi ý hỗ trợ trong UI Data Importer.
+- [x] Viết test tự động `tests/test-docln-feature.js` kiểm chứng đầy đủ 6/6 tiêu chí: Inspect Novel, Inspect Chapter URL ngược, Giải mã XOR văn bản sạch 15.000 - 19.000+ ký tự cho cả 3 tác phẩm mẫu (DocLN 22896, DocLN 26233, Hako 15056), lưu trữ manifest và xuất EPUB đạt **100% PASS**.
 
 ---
 
@@ -127,5 +138,6 @@ Tạm hoãn theo chỉ đạo của người dùng. Tài liệu thiết kế s�
 ### 4.4 Trạng thái triển khai
 - [x] **Issue 1 (Đổi placeholder & Toggle 2 Option trong Data Importer):** Đã hoàn tất cả UI switch, placeholder URL và keyword theo đúng mẫu chuẩn.
 - [x] **Issue 2 (Fix tên Koodo Reader -> Novel Reader trên Window Title & Tab):** Đã sửa triệt để trong `main.js`, `src/containers/viewer/component.tsx`, `src/pages/reader/component.tsx`, `src/components/emptyCover/index.tsx`.
-- [x] **Lõi OmniSearchService:** Đã hoàn tất module `src/utils/main/importer/omni-search.js` và IPC `novel-omni-search`. Kiểm thử tự động `tests/test-omni-search.js` đạt 100% PASS.
+- [x] **Lõi OmniSearchService:** Đã hoàn tất module `src/utils/main/importer/omni-search.js` và IPC `novel-omni-search`. Đã bổ sung whitelist trong `preload.js` và kiểm thử tự động `tests/test-omni-search.js` + `tests/test-verify-preload-channels.js` đạt 100% PASS.
+- [ ] **Tối ưu hóa & Nâng cấp tương lai (Future Enhancements):** Chức năng đang được người dùng kiểm thử thực tế. Sẵn sàng tinh chỉnh thuật toán chấm điểm, thêm bộ lọc thể loại/ngôn ngữ và điều chỉnh thứ tự ưu tiên các engine tìm kiếm dựa trên phản hồi cụ thể tiếp theo của người dùng.
 

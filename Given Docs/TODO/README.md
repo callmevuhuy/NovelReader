@@ -15,7 +15,8 @@ Hệ thống tài liệu TODO đã được rà soát và tinh gọn thành 3 ch
    - Hợp nhất toàn bộ các tài liệu nghiên cứu và triển khai Adapter:
      - **AO3 Adapter** *(Hoàn tất 100%)*: Vượt Adult Warning, bóc tách `/navigate` TOC, lấy văn bản sạch.
      - **Wattpad Adapter** *(Hoàn tất 100%)*: REST API TOC, bóc tách `storytext`, bảo toàn tiếng Việt, chặn paywall.
-     - **DocLN Light Novel Adapter** *(Dự thảo / Hoãn theo chỉ đạo)*: Phân tích DNS sinkhole, giải mã `xor_shuffle`, phương án Off-screen Electron.
+     - **Smart Omni-Search** *(Hoàn tất V1 / Đang kiểm thử)*: Tìm kiếm theo keyword đa nguồn (Wattpad, AO3, Domain History, Web), ngắt sớm $\ge 0.85$, Top 5 kèm badge điểm.
+     - **DocLN & Hako Light Novel Adapter** *(Hoàn tất 100%)*: Giải mã trực tiếp `xor_shuffle` Node.js, bóc tách Volume Tree, hỗ trợ cả `docln.net` và `ln.hako.vn` (3 bộ mẫu 45, 262 và 42 chương).
 
 3. **[Cải Tiến Trải Nghiệm Đọc, Giao Diện & Tinh Giản Ứng Dụng](TODO_reader_ui_ux.md) (`TODO_reader_ui_ux.md`)**
    - Hợp nhất toàn bộ các tài liệu về giao diện và tối ưu đọc sách:
