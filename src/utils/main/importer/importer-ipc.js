@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const NovelJobManager = require('./job-manager');
 const edgeTts = require('./edge-tts-service');
+const { omniSearch } = require('./omni-search');
 
 const manager = new NovelJobManager();
 let isRegistered = false;
@@ -510,6 +511,36 @@ function registerNovelImporterIpc() {
       };
     } catch (err) {
       return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('novel-omni-search', async (event, { keyword }) => {
+    try {
+      if (!keyword || typeof keyword !== 'string') {
+        return { success: true, results: [] };
+      }
+      let historyDomains = [];
+      try {
+        const novels = manager.storage.listNovels() || [];
+        historyDomains = Array.from(new Set(
+          novels.map(n => {
+            if (n.domain) return n.domain;
+            if (n.url) {
+              try { return new URL(n.url).hostname; } catch (e) { return null; }
+            }
+            return null;
+          }).filter(Boolean)
+        ));
+      } catch (e) {}
+
+      const searchRes = await omniSearch(keyword, { historyDomains });
+      return {
+        success: true,
+        results: searchRes.results || [],
+        keyword: searchRes.keyword
+      };
+    } catch (err) {
+      return { success: false, error: err.message, results: [] };
     }
   });
 }

@@ -79,7 +79,7 @@
 - [ ] **3.2 Light Novel DocLN Adapter:**
   - Tác phẩm trên `docln.net` bị xáo trộn client-side (`xor_shuffle`) và rate limit 60 req/phút.
   - Dự phòng triển khai khi người dùng yêu cầu sau này (dùng Electron Off-screen Hidden Window để hứng DOM sạch đã giải mã).
-- [ ] **3.3 Smart Omni-Search (Tìm kiếm truyện thông minh theo từ khóa):**
+- [x] **3.3 Smart Omni-Search (Tìm kiếm truyện thông minh theo từ khóa):**
   - **Mục tiêu:** Cho phép người dùng nhập từ khóa/tên truyện thay vì phải tự tìm URL.
   - **Chiến lược Waterfall ưu tiên:** Wattpad API → AO3 Scraper → Lịch sử các domain đã tải → Google Web Search (Trang 1) / DuckDuckGo Lite.
   - **Early Exit:** Ngắt sớm khi tìm thấy kết quả đạt độ tin cậy $\ge 0.85$.
@@ -88,7 +88,7 @@
   - **Xử lý Issues giao diện & cửa sổ đọc:**
     - [x] *Issue 1 (Data Importer Placeholder & Options):* Tích hợp bộ chọn 2 Option (Nhập URL vs Tìm kiếm keyword) và placeholder chuẩn xác cho từng chế độ.
     - [x] *Issue 2 (Fix Reader Window Title):* Đổi triệt để "Koodo Reader" thành "Novel Reader" trên thanh tiêu đề và tab của cửa sổ đọc truyện.
-    - [ ] *Core Search Engine:* Module `src/utils/main/importer/omni-search.js` và IPC `novel-omni-search`.
+    - [x] *Core Search Engine:* Module `src/utils/main/importer/omni-search.js`, IPC `novel-omni-search`, và test kiểm chứng `tests/test-omni-search.js` đạt 100% PASS.
 
 ---
 

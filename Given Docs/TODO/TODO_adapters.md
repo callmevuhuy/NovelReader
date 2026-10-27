@@ -14,7 +14,7 @@
 | **Generic Importer** | Đa nguồn WordPress | **Hoàn tất 100%** | WP-PageNavi, DoH 1.1.1.1 | Quét phân trang tự động, bypass DNS sinkhole |
 | **AO3 (Archive of Our Own)** | `archiveofourown.org` | **Hoàn tất 100%** | REST `/navigate` TOC | Tự động vượt Adult Warning, trích xuất sạch |
 | **Wattpad** | `wattpad.com` | **Hoàn tất 100%** | REST API v3 + `storytext` | Nhận diện Story/Chapter URL, chặn Paywall |
-| **Smart Omni-Search** | Multi-engine Waterfall | **Đang triển khai** | Wattpad → AO3 → History → Web | Tìm kiếm keyword, Confidence Scoring Top 5 |
+| **Smart Omni-Search** | Multi-engine Waterfall | **Hoàn tất 100%** | Wattpad → AO3 → History → Web | Tìm kiếm keyword, Confidence Scoring Top 5 |
 | **Light Novel DocLN** | `docln.net` | **Hoãn / Chờ chỉ đạo** | Đề xuất Off-screen Electron | Client-side `xor_shuffle`, rate limit 60 req/phút |
 
 ---
@@ -127,5 +127,5 @@ Tạm hoãn theo chỉ đạo của người dùng. Tài liệu thiết kế s�
 ### 4.4 Trạng thái triển khai
 - [x] **Issue 1 (Đổi placeholder & Toggle 2 Option trong Data Importer):** Đã hoàn tất cả UI switch, placeholder URL và keyword theo đúng mẫu chuẩn.
 - [x] **Issue 2 (Fix tên Koodo Reader -> Novel Reader trên Window Title & Tab):** Đã sửa triệt để trong `main.js`, `src/containers/viewer/component.tsx`, `src/pages/reader/component.tsx`, `src/components/emptyCover/index.tsx`.
-- [ ] **Lõi OmniSearchService:** Đang chuẩn bị triển khai module `src/utils/main/importer/omni-search.js` và IPC `novel-omni-search`.
+- [x] **Lõi OmniSearchService:** Đã hoàn tất module `src/utils/main/importer/omni-search.js` và IPC `novel-omni-search`. Kiểm thử tự động `tests/test-omni-search.js` đạt 100% PASS.
 
